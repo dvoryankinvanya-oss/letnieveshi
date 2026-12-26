@@ -34,11 +34,48 @@ jobs:
             mkdir -p ./dist/src
             cp -r ./src/assets ./dist/src/
           fi
-          find ./dist -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) -exec sed -i -E \
-            -e 's|(["'\''`(])/src/assets/|\1/letnieveshi/src/assets/|g' \
-            -e 's|(["'\''`(])/public/assets/|\1/letnieveshi/assets/|g' \
-            -e 's|(["'\''`(])public/assets/|\1/letnieveshi/assets/|g' \
-            -e 's|(["'\''`(])/assets/|\1/letnieveshi/assets/|g' {} +
+          if [ -d ./public/assets ] && [ ! -d ./dist/assets/aistudio ]; then
+            mkdir -p ./dist/assets
+            cp -rn ./public/assets/. ./dist/assets/
+          fi
+          cat <<'EOF' > /tmp/fix-paths.mjs
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const base = "/letnieveshi";
+
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else if (/\.(js|mjs|css|html|json)$/.test(entry.name)) {
+                let s = fs.readFileSync(full, "utf8");
+                const orig = s;
+                s = s.replace(/(["'`(])(?:\.\/|\/letnieveshi\/|\/)?src\/assets(?=\/|["'`])/g, `$1${base}/src/assets`);
+                s = s.replace(/(["'`(])(?:\.\/|\/letnieveshi\/|\/)?public\/assets(?=\/|["'`])/g, `$1${base}/assets`);
+                s = s.replace(/(["'`(])(?:\.\/|\/)assets(?=\/|["'`])/g, `$1${base}/assets`);
+                s = s.replaceAll("\\/public\\/assets\\/", "\\/letnieveshi\\/assets\\/");
+                s = s.replaceAll("\\/src\\/assets\\/", "\\/letnieveshi\\/src\\/assets\\/");
+                if (s !== orig) {
+                  fs.writeFileSync(full, s, "utf8");
+                  console.log("Patched:", full);
+                }
+              }
+            }
+          }
+
+          walk("./dist");
+          console.log("--- Check aistudio files ---");
+          if (fs.existsSync("./dist/assets/aistudio")) {
+            console.log(fs.readdirSync("./dist/assets/aistudio").slice(0, 40));
+          } else {
+            console.log("MISSING: ./dist/assets/aistudio");
+          }
+          EOF
+          bun /tmp/fix-paths.mjs
+          echo "--- Check remaining paths ---"
+          grep -rIoE '.{0,25}(8bit-The-Summer-Ends|public/assets).{0,25}' ./dist | head -n 20 || true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
