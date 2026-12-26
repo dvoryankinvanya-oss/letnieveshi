@@ -1,0 +1,6 @@
+{
+  "name": "Летние панельки — 16-bit Визуальная Новелла",
+  "description": "16-битная пиксельная визуальная новелла о нашем знакомстве в одном HTML-файле.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

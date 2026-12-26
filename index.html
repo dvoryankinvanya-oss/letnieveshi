@@ -1,0 +1,3496 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Летние вещи </title>
+    <meta
+      name="description"
+      content="16-битная пиксельная визуальная новелла о нашем знакомстве в одном HTML-файле."
+    />
+    <meta property="og:title" content="Летние вещи" />
+    <meta
+      property="og:description"
+      content="16-битная пиксельная визуальная новелла о нашем знакомстве в одном HTML-файле."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Пиксельный шрифт Pixelify Sans с поддержкой кириллицы -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* =====================================================================
+         16-BIT PIXEL ART RETRO-RPG VISUAL NOVEL STYLES
+         Острые углы (border-radius: 0), толстые белые пиксельные рамки,
+         image-rendering: pixelated для всех картинок, GIF и фонов.
+         ===================================================================== */
+      :root {
+        --bg-void: #070810;
+        --panel-bg: rgba(10, 12, 24, 0.9);
+        --panel-bg-solid: #0a0c18;
+        --panel-inner: #1d2340;
+        --border-white: #ffffff;
+        --border-shadow: #04050a;
+        --text-main: #f6f7fb;
+        --text-muted: #a6aec9;
+        --accent-amber: #ffca63;
+        --accent-rose: #ff8ca3;
+        --accent-sky: #85d4ff;
+        --accent-crimson: #e63946;
+        --font-pixel: "Press Start 2P", "Courier New", monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-radius: 0 !important;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-void);
+        color: var(--text-main);
+        font-family: var(--font-pixel);
+        -webkit-font-smoothing: none;
+        -moz-osx-font-smoothing: grayscale;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Пиксельный рендеринг для всех изображений, спрайтов и фонов */
+      img,
+      .pixel-art,
+      .bg-layer,
+      .bg-img,
+      .character-img {
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      button {
+        font-family: var(--font-pixel);
+        cursor: pointer;
+        border-radius: 0;
+      }
+
+      button:focus-visible {
+        outline: 3px solid var(--accent-amber);
+        outline-offset: 2px;
+      }
+
+      /* Основная сцена на весь экран */
+      #game-root {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-void);
+      }
+
+      /* =====================================================================
+         СЛОЙ ФОНА И ЗАГЛУШКИ
+         ===================================================================== */
+      #bg-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: var(--bg-void);
+        overflow: hidden;
+      }
+
+      .bg-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transition: opacity 0.42s ease;
+      }
+
+      .bg-img.is-hidden {
+        opacity: 0;
+      }
+
+      /* Цветная пиксельная заглушка для фона, если файл не найден */
+      .bg-placeholder {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: clamp(74px, 11vh, 108px) 20px 24px;
+        text-align: center;
+        background-size: 32px 32px;
+      }
+
+      .bg-placeholder-card {
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        background: rgba(10, 12, 24, 0.86);
+        padding: 16px 24px;
+        max-width: 90%;
+        box-shadow: 0 8px 0 rgba(0, 0, 0, 0.55);
+      }
+
+      .placeholder-kicker {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-amber);
+        margin-bottom: 6px;
+      }
+
+      .placeholder-filename {
+        font-size: clamp(15px, 2vw, 20px);
+        font-weight: 600;
+        color: var(--text-main);
+        word-break: break-all;
+      }
+
+      /* Мягкая виньетка и лёгкая пиксельная фактура экрана */
+      .stage-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 42%, transparent 45%, rgba(4, 5, 12, 0.52) 100%),
+          linear-gradient(to top, rgba(4, 5, 12, 0.72) 0%, transparent 42%);
+      }
+
+      .stage-scanlines {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0.07;
+        background-image: repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 3px,
+          rgba(0, 0, 0, 0.9) 3px,
+          rgba(0, 0, 0, 0.9) 4px
+        );
+      }
+
+      /* Слой плавного затухания при смене сцен и глав */
+      #fade-curtain {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        background: #04050b;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.45s ease;
+      }
+
+      #fade-curtain.is-active {
+        opacity: 1;
+      }
+
+      /* =====================================================================
+         ТИТУЛЬНЫЙ ЭКРАН
+         ===================================================================== */
+      #title-screen {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        padding: max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        background: var(--bg-void);
+      }
+
+      #title-screen.is-hidden {
+        display: none;
+      }
+
+      .title-backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 60%;
+        z-index: 0;
+      }
+
+      .title-scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background:
+          linear-gradient(
+            to bottom,
+            rgba(7, 8, 18, 0.78) 0%,
+            rgba(7, 8, 18, 0.34) 44%,
+            rgba(7, 8, 18, 0.82) 100%
+          );
+      }
+
+      .title-header-block {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        margin-top: clamp(20px, 6vh, 64px);
+        max-width: 720px;
+      }
+
+      .title-emblem {
+        width: clamp(56px, 8vw, 76px);
+        height: clamp(56px, 8vw, 76px);
+        margin-bottom: 14px;
+        filter: drop-shadow(0 4px 0 #04050a);
+      }
+
+      .title-main {
+        margin: 0;
+        font-size: clamp(34px, 6.2vw, 68px);
+        font-weight: 700;
+        line-height: 1.04;
+        letter-spacing: 0.03em;
+        color: #ffffff;
+        text-shadow:
+          4px 4px 0 #070810,
+          -2px -2px 0 #070810,
+          2px -2px 0 #070810,
+          -2px 2px 0 #070810,
+          0 8px 24px rgba(0, 0, 0, 0.65);
+        text-wrap: balance;
+      }
+
+      .title-subtitle {
+        margin: 12px 0 0;
+        font-size: clamp(15px, 2vw, 20px);
+        font-weight: 500;
+        color: var(--accent-amber);
+        letter-spacing: 0.06em;
+        text-shadow: 2px 2px 0 #04050a;
+      }
+
+      .title-menu-wrap {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        max-width: 340px;
+        margin-bottom: clamp(16px, 5vh, 44px);
+      }
+
+      .rpg-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 22px;
+        background: var(--panel-bg);
+        color: var(--text-main);
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 6px 0 rgba(0, 0, 0, 0.6);
+        font-size: 16px;
+        font-weight: normal;
+        letter-spacing: 1px;
+        text-shadow: 2px 2px 0 #04050a;
+        transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease,
+          border-color 0.12s ease;
+        white-space: nowrap;
+      }
+
+      .rpg-btn:hover,
+      .rpg-btn:focus-visible {
+        background: #1a2142;
+        border-color: var(--accent-amber);
+        color: var(--accent-amber);
+        transform: translateY(-2px);
+      }
+
+      .rpg-btn:active {
+        transform: translateY(2px);
+      }
+
+      .rpg-btn--primary {
+        background: rgba(20, 26, 54, 0.95);
+        border-color: var(--accent-amber);
+        color: #ffffff;
+      }
+
+      .rpg-btn--primary:hover,
+      .rpg-btn--primary:focus-visible {
+        background: var(--accent-amber);
+        color: #090b16;
+        text-shadow: none;
+      }
+
+      .title-controls-hint {
+        position: relative;
+        z-index: 2;
+        font-size: 13px;
+        color: rgba(235, 239, 255, 0.8);
+        letter-spacing: 0.04em;
+        text-align: center;
+        text-shadow: 2px 2px 0 #04050a;
+      }
+
+      /* =====================================================================
+         ВЕРХНИЙ HUD (ГЛАВА + КНОПКИ В УГЛУ)
+         ===================================================================== */
+      #hud-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 25;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: max(14px, env(safe-area-inset-top)) 16px 0;
+        pointer-events: none;
+      }
+
+      #hud-bar.is-hidden {
+        display: none;
+      }
+
+      .hud-chapter {
+        pointer-events: auto;
+        flex: 0 1 auto;
+        min-width: 0;
+        background: rgba(10, 12, 24, 0.86);
+        border: 3px solid var(--border-white);
+        outline: 3px solid var(--border-shadow);
+        padding: 6px 12px;
+        font-size: clamp(13px, 1.5vw, 16px);
+        font-weight: 600;
+        color: var(--accent-amber);
+        letter-spacing: 0.02em;
+        text-shadow: 2px 2px 0 #04050a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hud-actions {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .hud-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 6px 12px;
+        background: rgba(10, 12, 24, 0.88);
+        color: var(--text-main);
+        border: 3px solid var(--border-white);
+        outline: 3px solid var(--border-shadow);
+        font-size: clamp(13px, 1.4vw, 15px);
+        font-weight: 600;
+        text-shadow: 2px 2px 0 #04050a;
+        white-space: nowrap;
+        transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease,
+          transform 0.1s ease;
+      }
+
+      .hud-btn--icon {
+        min-width: 40px;
+        padding: 6px 8px;
+      }
+
+      .hud-btn:hover,
+      .hud-btn:focus-visible {
+        background: #1c2448;
+        border-color: var(--accent-amber);
+        color: var(--accent-amber);
+      }
+
+      .hud-btn:active {
+        transform: translateY(1px);
+      }
+
+      /* =====================================================================
+         СЛОЙ ПЕРСОНАЖА И СЮЖЕТНЫХ ЭФФЕКТОВ
+         ===================================================================== */
+      #game-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 66px 20px max(20px, env(safe-area-inset-bottom));
+        pointer-events: none;
+      }
+
+      #game-stage.is-hidden {
+        display: none;
+      }
+
+      #stage-center {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 960px;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        position: relative;
+        padding-bottom: 18px;
+        pointer-events: none;
+      }
+
+      /* Контейнер спрайта героя */
+      #character-slot {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        max-height: 100%;
+        pointer-events: none;
+        animation: spritePopIn 0.22s steps(4) both;
+      }
+
+      #character-slot.is-hidden {
+        display: none;
+      }
+
+      @keyframes spritePopIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Прозрачный PNG/GIF спрайт стоит прямо в сцене */
+      .character-img {
+        display: block;
+        max-height: min(50dvh, 430px);
+        max-width: min(80vw, 340px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.55));
+      }
+
+      /* Для JPG-портретов (без альфа-канала) — аккуратная 16-bit RPG портретная рамка */
+      .character-frame {
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        background: #0b0e1d;
+        box-shadow: 0 10px 0 rgba(0, 0, 0, 0.58);
+        overflow: hidden;
+        line-height: 0;
+      }
+
+      .character-frame .character-img {
+        max-height: min(44dvh, 360px);
+        max-width: min(68vw, 275px);
+        filter: none;
+      }
+
+      /* Аккуратная цветная пиксельная заглушка для спрайта, если файл не найден */
+      .character-placeholder {
+        width: clamp(170px, 34vw, 230px);
+        min-height: clamp(200px, 32dvh, 270px);
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        box-shadow: 0 10px 0 rgba(0, 0, 0, 0.58);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 16px 12px;
+        text-align: center;
+        background-size: 20px 20px;
+      }
+
+      .character-placeholder-file {
+        background: rgba(10, 12, 24, 0.88);
+        border: 2px solid var(--border-white);
+        padding: 5px 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #ffffff;
+        word-break: break-all;
+        max-width: 100%;
+      }
+
+      /* Сюжетные 16-bit оверлеи (разбитое сердце, подарок Telegram, блокировка) */
+      #effect-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 16px;
+        pointer-events: none;
+        width: 100%;
+      }
+
+      #effect-slot.is-hidden {
+        display: none;
+      }
+
+      .effect-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        background: rgba(10, 12, 24, 0.94);
+        padding: 12px 18px;
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 8px 0 rgba(0, 0, 0, 0.6);
+        max-width: min(92vw, 460px);
+        animation: effectFloatIn 0.28s steps(4) both;
+      }
+
+      .effect-card--gift {
+        border-color: var(--accent-amber);
+      }
+
+      .effect-card--blocked {
+        border-color: var(--accent-crimson);
+      }
+
+      .effect-card-title {
+        font-size: clamp(16px, 2vw, 20px);
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 2px;
+      }
+
+      .effect-card-sub {
+        font-size: clamp(13px, 1.5vw, 15px);
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      .broken-heart-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin: auto 0;
+        animation: heartBeat 2.2s steps(2) infinite;
+      }
+
+      .broken-heart-svg {
+        width: clamp(128px, 24vw, 184px);
+        height: auto;
+        filter: drop-shadow(0 8px 0 #04050a);
+      }
+
+      @keyframes effectFloatIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes heartBeat {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+
+      /* Мини-игра «Месим тесто» и пиксельные бабочки/сердечки в Главе 6 */
+      .minigame-card {
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        border: 4px solid var(--accent-amber);
+        outline: 4px solid var(--border-shadow);
+        background: rgba(10, 12, 24, 0.94);
+        padding: 16px 20px;
+        width: min(92vw, 440px);
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 8px 0 rgba(0, 0, 0, 0.6);
+        animation: effectFloatIn 0.25s steps(4) both;
+      }
+
+      .minigame-dough {
+        transition: transform 0.08s ease;
+      }
+
+      .minigame-dough.is-squished {
+        transform: scale(1.16, 0.84);
+      }
+
+      .minigame-bar-track {
+        width: 100%;
+        height: 20px;
+        background: #141932;
+        border: 3px solid var(--border-white);
+        padding: 2px;
+      }
+
+      .minigame-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent-amber);
+        transition: width 0.12s steps(4);
+      }
+
+      .minigame-btn {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 16px;
+        background: var(--accent-amber);
+        color: #090b16;
+        border: 3px solid var(--border-white);
+        outline: 3px solid var(--border-shadow);
+        font-size: 14px;
+        font-weight: 700;
+        transition: transform 0.08s ease, background-color 0.12s ease;
+      }
+
+      .minigame-btn:hover {
+        background: #ffe094;
+      }
+
+      .minigame-btn:active {
+        transform: translateY(2px);
+      }
+
+      .minigame-btn:disabled {
+        background: #2b3459;
+        color: #a8e67e;
+        cursor: default;
+        transform: none;
+      }
+
+      .pixel-float-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        padding: 8px 16px;
+      }
+
+      .pixel-float-item {
+        filter: drop-shadow(0 4px 0 #04050a);
+        animation: heartBeat 1.5s steps(2) infinite;
+      }
+
+      .pixel-float-item:nth-child(2) {
+        animation-delay: 0.35s;
+      }
+
+      .pixel-float-item:nth-child(3) {
+        animation-delay: 0.7s;
+      }
+
+      .choice-btn:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+        transform: none;
+        border-color: #6b7496;
+        color: #9ba3bf;
+      }
+
+      /* =====================================================================
+         ПАНЕЛЬ ВЫБОРА (КНОПКИ ВАРИАНТОВ ОТВЕТА)
+         ===================================================================== */
+      #choices-container {
+        width: 100%;
+        max-width: 620px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 26px;
+        pointer-events: auto;
+        z-index: 20;
+      }
+
+      #choices-container.is-hidden {
+        display: none;
+      }
+
+      .choice-btn {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 50px;
+        padding: 12px 18px;
+        text-align: left;
+        background: rgba(12, 15, 32, 0.94);
+        color: var(--text-main);
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 6px 0 rgba(0, 0, 0, 0.6);
+        font-size: clamp(16px, 2vw, 21px);
+        font-weight: 600;
+        line-height: 1.3;
+        text-shadow: 2px 2px 0 #04050a;
+        transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease,
+          transform 0.1s ease;
+      }
+
+      .choice-arrow {
+        color: var(--accent-amber);
+        flex-shrink: 0;
+        font-size: 16px;
+        transition: transform 0.12s ease;
+      }
+
+      .choice-index {
+        color: var(--text-muted);
+        font-size: 14px;
+        margin-left: auto;
+        flex-shrink: 0;
+      }
+
+      .choice-btn:hover,
+      .choice-btn:focus-visible {
+        background: #202852;
+        border-color: var(--accent-amber);
+        color: var(--accent-amber);
+        transform: translateX(4px);
+      }
+
+      .choice-btn:hover .choice-arrow,
+      .choice-btn:focus-visible .choice-arrow {
+        transform: translateX(3px);
+      }
+
+      .choice-btn:hover .choice-index,
+      .choice-btn:focus-visible .choice-index {
+        color: var(--accent-amber);
+      }
+
+      /* =====================================================================
+         РЕТРО-RPG ДИАЛОГОВОЕ ОКНО СНИЗУ
+         ===================================================================== */
+      #dialogue-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 960px;
+        margin-top: 26px;
+        pointer-events: auto;
+        z-index: 18;
+      }
+
+      /* Плашка с именем говорящего сверху над окном */
+      #speaker-name {
+        position: absolute;
+        bottom: calc(100% - 4px);
+        left: 0;
+        max-width: calc(100% - 16px);
+        background: var(--panel-bg-solid);
+        border: 4px solid var(--border-white);
+        border-bottom: none;
+        box-shadow:
+          0 -4px 0 var(--border-shadow),
+          -4px 0 0 var(--border-shadow),
+          4px 0 0 var(--border-shadow);
+        padding: 6px 18px 8px;
+        font-size: clamp(16px, 1.9vw, 21px);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: 0.02em;
+        color: var(--accent-amber);
+        text-shadow: 2px 2px 0 #04050a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        z-index: 3;
+      }
+
+      #speaker-name.is-hidden {
+        display: none;
+      }
+
+      #speaker-name.speaker-vanya {
+        color: var(--accent-amber);
+      }
+
+      #speaker-name.speaker-ksyusha {
+        color: var(--accent-rose);
+      }
+
+      #speaker-name.speaker-system {
+        color: var(--accent-sky);
+      }
+
+      #dialogue-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        width: 100%;
+        min-height: clamp(134px, 20dvh, 176px);
+        text-align: left;
+        background: var(--panel-bg);
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 10px 0 rgba(0, 0, 0, 0.62);
+        padding: clamp(18px, 2.4vw, 24px) clamp(18px, 2.8vw, 28px) clamp(30px, 3.2vw, 36px);
+        color: var(--text-main);
+        position: relative;
+        transition: border-color 0.12s ease;
+      }
+
+      #dialogue-box:hover {
+        border-color: #fff6dc;
+      }
+
+      #dialogue-text {
+        margin: 0;
+        font-size: clamp(18px, 2.25vw, 24px);
+        font-weight: 500;
+        line-height: 1.5;
+        letter-spacing: 0.015em;
+        color: var(--text-main);
+        text-shadow: 2px 2px 0 #04050a;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+
+      /* Мигающий пиксельный индикатор продолжения */
+      #advance-indicator {
+        position: absolute;
+        right: 16px;
+        bottom: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--accent-amber);
+        text-shadow: 2px 2px 0 #04050a;
+        animation: pixelBlink 0.9s steps(2) infinite;
+      }
+
+      #advance-indicator.is-hidden {
+        display: none;
+      }
+
+      @keyframes pixelBlink {
+        0% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 0.35;
+          transform: translateY(3px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* =====================================================================
+         МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ПЕРЕЗАПУСКА
+         ===================================================================== */
+      #restart-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(4, 5, 12, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      #restart-modal.is-hidden {
+        display: none;
+      }
+
+      .modal-card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--panel-bg-solid);
+        border: 4px solid var(--border-white);
+        outline: 4px solid var(--border-shadow);
+        box-shadow:
+          inset 0 0 0 3px var(--panel-inner),
+          0 12px 0 rgba(0, 0, 0, 0.7);
+        padding: 24px 22px;
+        text-align: center;
+      }
+
+      .modal-title {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--accent-amber);
+      }
+
+      .modal-desc {
+        margin: 0 0 20px;
+        font-size: 16px;
+        line-height: 1.45;
+        color: var(--text-main);
+      }
+
+      .modal-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .modal-actions .rpg-btn {
+        min-height: 46px;
+        font-size: 17px;
+        padding: 10px 12px;
+      }
+
+      /* =====================================================================
+         АДАПТИВНОСТЬ ДЛЯ ТЕЛЕФОНОВ
+         ===================================================================== */
+      @media (max-width: 640px) {
+        #hud-bar {
+          padding: max(10px, env(safe-area-inset-top)) 10px 0;
+          gap: 8px;
+        }
+
+        .hud-chapter {
+          font-size: 13px;
+          padding: 5px 9px;
+          flex: 1 1 auto;
+        }
+
+        .hud-btn {
+          min-height: 40px;
+          font-size: 13px;
+          padding: 5px 9px;
+        }
+
+        #game-stage {
+          padding: 58px 12px max(12px, env(safe-area-inset-bottom));
+        }
+
+        #stage-center {
+          padding-bottom: 12px;
+        }
+
+        .character-frame .character-img,
+        .character-img {
+          max-height: min(34dvh, 250px);
+          max-width: 64vw;
+        }
+
+        #dialogue-wrapper {
+          margin-top: 24px;
+        }
+
+        #speaker-name {
+          padding: 5px 12px 7px;
+          font-size: 16px;
+        }
+
+        #dialogue-box {
+          min-height: 138px;
+          padding: 14px 14px 26px;
+        }
+
+        #dialogue-text {
+          font-size: 17px;
+          line-height: 1.45;
+        }
+
+        .choice-btn {
+          min-height: 48px;
+          padding: 11px 14px;
+          font-size: 16px;
+        }
+
+        .choice-index {
+          display: none;
+        }
+
+        .modal-actions {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body data-state="title">
+    <main id="game-root" aria-label="by твой засранец">
+      <!-- Фон сцены (картинка/GIF или пиксельная заглушка) -->
+      <div id="bg-stage" aria-hidden="true"></div>
+      <div class="stage-vignette" aria-hidden="true"></div>
+      <div class="stage-scanlines" aria-hidden="true"></div>
+
+      <!-- Титульный экран -->
+      <section id="title-screen" aria-label="Главное меню">
+        <img
+
+          id="title-backdrop-img"
+          class="title-backdrop pixel-art"
+          src="/src/assets/images/MainFON.jpg"
+          alt="Летние вещи"
+          referrerpolicy="no-referrer"
+        />
+        <div class="title-scrim" aria-hidden="true"></div>
+
+        <div class="title-header-block">
+          <!-- Пиксельная эмблема фонаря и сердечка -->
+          <svg
+            class="title-emblem pixel-art"
+            viewBox="0 0 16 16"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <rect x="6" y="1" width="4" height="1" fill="#ffffff" />
+            <rect x="5" y="2" width="6" height="1" fill="#ffca63" />
+            <rect x="4" y="3" width="8" height="4" fill="#ffca63" />
+            <rect x="6" y="4" width="4" height="2" fill="#fff7d6" />
+            <rect x="5" y="7" width="6" height="1" fill="#d9932e" />
+            <rect x="7" y="8" width="2" height="6" fill="#2c3554" />
+            <rect x="5" y="14" width="6" height="2" fill="#1c2238" />
+            <rect x="2" y="4" width="1" height="1" fill="#ffca63" />
+            <rect x="13" y="4" width="1" height="1" fill="#ffca63" />
+            <rect x="3" y="2" width="1" height="1" fill="#ff8ca3" />
+            <rect x="12" y="2" width="1" height="1" fill="#ff8ca3" />
+          </svg>
+          <h1 class="title-main">Летние вещи</h1>
+          <p class="title-subtitle">by твой засранец</p>
+        </div>
+
+        <div class="title-menu-wrap" id="title-menu">
+          <button type="button" id="btn-start-primary" class="rpg-btn rpg-btn--primary" data-start="true">
+            ► Начать историю
+          </button>
+          <button type="button" id="btn-start-new" class="rpg-btn is-hidden" style="display: none">
+            Начать с 1 главы
+          </button>
+        </div>
+
+        <p class="title-controls-hint">Клик или Пробел — далее · Клавиши 1–2 — выбор</p>
+      </section>
+
+      <!-- Верхняя панель во время игры -->
+      <header id="hud-bar" class="is-hidden">
+        <div id="hud-chapter" class="hud-chapter" aria-live="polite">Глава 1: Наше знакомство</div>
+        <div class="hud-actions">
+          <button
+            type="button"
+            id="btn-sound"
+            class="hud-btn hud-btn--icon"
+            aria-label="Переключить звук"
+            aria-pressed="true"
+            title="Звук"
+          >
+            <svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="6" width="3" height="4" fill="currentColor" />
+              <rect x="5" y="4" width="2" height="8" fill="currentColor" />
+              <rect x="7" y="2" width="2" height="12" fill="currentColor" />
+              <rect id="sound-wave-1" x="11" y="5" width="1" height="6" fill="currentColor" />
+              <rect id="sound-wave-2" x="13" y="3" width="1" height="10" fill="currentColor" />
+            </svg>
+          </button>
+          <button type="button" id="btn-restart" class="hud-btn" aria-label="Начать заново">
+            Начать заново
+          </button>
+        </div>
+      </header>
+
+      <!-- Игровая область: персонаж, эффекты, выборы и диалоговое окно -->
+      <section id="game-stage" class="is-hidden" aria-label="Игровая сцена">
+        <div id="stage-center">
+          <div id="effect-slot" class="is-hidden" aria-live="polite"></div>
+          <div id="character-slot" class="is-hidden"></div>
+        </div>
+
+        <div id="choices-container" class="is-hidden" role="group" aria-label="Варианты выбора"></div>
+
+        <div id="dialogue-wrapper">
+          <div id="speaker-name" class="is-hidden"></div>
+          <button type="button" id="dialogue-box" aria-label="Диалоговое окно — нажмите для продолжения">
+            <p id="dialogue-text"></p>
+            <span id="advance-indicator" class="is-hidden" aria-hidden="true">далее ▼</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Затемнение экрана для плавных переходов -->
+      <div id="fade-curtain" aria-hidden="true"></div>
+
+      <!-- Внутриигровое окно подтверждения перезапуска -->
+      <div id="restart-modal" class="is-hidden" role="dialog" aria-modal="true" aria-labelledby="restart-modal-title">
+        <div class="modal-card">
+          <h2 id="restart-modal-title" class="modal-title">Начать заново?</h2>
+          <p class="modal-desc">Текущий прогресс будет сброшен, и история начнётся с первой главы.</p>
+          <div class="modal-actions">
+            <button type="button" id="btn-confirm-restart" class="rpg-btn rpg-btn--primary">
+              Да, заново
+            </button>
+            <button type="button" id="btn-cancel-restart" class="rpg-btn">
+              Отмена
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      /* =======================================================================
+         СЦЕНАРИЙ ВИЗУАЛЬНОЙ НОВЕЛЛЫ (JSON-ОБЪЕКТ ДЛЯ УДОБНОГО РЕДАКТИРОВАНИЯ)
+         =======================================================================
+         Ключевые персонажи:
+           • Ваня — я (рассказ ведётся от моего лица)
+           • Ксюша — моя девушка
+           • Александр Солодуха — мы ходили на его концерт (для следующих глав)
+           • Группа Асфиксия — мы тоже ходили на их концерт (для следующих глав)
+
+         Поля каждой реплики (сцены):
+           • bg        — путь к фону (.jpg / .png / .gif) или null (чёрный экран)
+           • character — путь к спрайту героя (.jpg / .png / .gif) или null
+           • name      — имя говорящего или null (для мыслей/текста автора)
+           • text      — текст реплики (эффект печатной машинки)
+           • next      — ID следующей сцены (если без выбора)
+           • choices   — массив кнопок выбора: [{ text: "...", next: "scene_id" }]
+                         (специальный ID "__RESTART__" сбрасывает игру в начало)
+           • fade      — (опционально) true для плавного затухания при входе в сцену
+           • effect    — (опционально) "telegram_gift" | "blocked" | "broken_heart"
+           • isEnd     — (опционально) true для финальных экранов
+
+         Если файл картинки из bg или character ещё не создан, игра автоматически
+         покажет аккуратную цветную пиксельную заглушку с названием этого файла!
+      ======================================================================= */
+      const STORY = {
+        startScene: "ch1_01",
+        titleBg: "/src/assets/images/MainFON.jpg",
+        titleAudio: "/assets/aistudio/8bit-_____-______-______mp3cut.net__c640340a.mp3",
+
+        chapters: [
+          /* ===================================================================
+             ГЛАВА 1: Наше знакомство
+             Атмосфера: тёмная улица среди панелек, под светом тёплых фонарей,
+             летний поздний вечер.
+          =================================================================== */
+          {
+            id: "chapter_1",
+            title: "Глава 1: Наше знакомство",
+            audio: "/assets/aistudio/8bit-__________-________-________-_mp3cut.net__6a9b61fa.mp3",
+            scenes: {
+              ch1_01: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/мояава.jpg",
+                name: "Ваня",
+                text: "На мой телефон внезапно пришло сообщение из дайвинчика: вы понравились 1 человеку, показать?",
+                next: "ch1_02"
+              },
+              ch1_02: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/кот.jpg",
+                name: "Ксюша (в дайвинчике)",
+                text: "я не знаю, где искать",
+                next: "ch1_03"
+              },
+              ch1_03: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/мояава.jpg",
+                name: "Ваня (в переписке)",
+                text: "где среди домов в холоде",
+                next: "ch1_04"
+              },
+              ch1_04: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/кот.jpg",
+                name: "Ксюша (в переписке)",
+                text: "где горит твояя молодость",
+                next: "ch1_05"
+              },
+              ch1_05: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/кот.jpg",
+                name: "Ксюша (в переписке)",
+                text: "даров",
+                choices: [
+                  { text: "Написать «го встр»", next: "ch1_bad_1" },
+                  { text: "Написать «привет»", next: "ch1_06" }
+                ]
+              },
+
+              // Ветка 1: Написать «го встр» — Ксюша блокирует
+              ch1_bad_1: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/мояава.jpg",
+                name: "Ваня (в переписке)",
+                text: "го встр",
+                next: "ch1_bad_2"
+              },
+              ch1_bad_2: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: null,
+                name: "Система",
+                text: "Ксюша заблокировала тебя. Кажется, это было слишком резко...",
+                effect: "blocked",
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch1_05" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Ветка 2: Написать «привет» — знакомство
+              ch1_06: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/мояава.jpg",
+                name: "Ваня (в переписке)",
+                text: "тебя как зовут?",
+                next: "ch1_07"
+              },
+              ch1_07: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/ксюша1.jpg",
+                name: "Ксюша (в переписке)",
+                text: "Ксюша, а тебя?",
+                next: "ch1_08"
+              },
+              ch1_08: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в переписке)",
+                text: "Ваня",
+                next: "ch1_09"
+              },
+              ch1_09: {
+                bg: "/src/assets/images/витебск.jpg",
+                character: null,
+                name: null,
+                text: "Продолжение следует...",
+                next: "ch1_end_prompt"
+              },
+
+              // Затухание и предложение перейти ко 2 главе
+              ch1_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти ко 2 главе?",
+                fade: true,
+                choices: [
+                  { text: "Закончить", next: "ch1_confirm_quit" },
+                  { text: "Продолжить", next: "ch2_01" }
+                ]
+              },
+              ch1_confirm_quit: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "точно хочешь этого?;(",
+                fade: false,
+                choices: [
+                  { text: "Да", next: "ending_broken_heart" },
+                  { text: "Нет", next: "ch2_01" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 2: Переломный момент
+             Атмосфера: Обычные летние дни, я сижу в квартире, ночь,
+             у меня день рождения, я в хорошем настроении.
+          =================================================================== */
+          {
+            id: "chapter_2",
+            title: "Глава 2: Переломный момент",
+            audio: "/public/assets/aistudio/July Mineral (mp3cut.net).mp3",
+            scenes: {
+              ch2_01: {
+                bg: "/src/assets/images/моякомната.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (монолог)",
+                text: "Мы не общались где-то неделю, если честно, я думал, что мы больше никогда не спишемся. Но в ночь, когда у меня был день рождения, ты решила прислать подарок в телеграме.",
+                fade: true,
+                next: "ch2_02"
+              },
+              ch2_02: {
+                bg: "/src/assets/images/моякомната.jpg",
+                character: "/src/assets/images/ксюша1.jpg",
+                name: "Ксюша (в переписке)",
+                text: "прислала подарок за 50 звёзд",
+                effect: "telegram_gift",
+                next: "ch2_03"
+              },
+              ch2_03: {
+                bg: "/src/assets/images/моякомната.jpg",
+                character: "/src/assets/images/ваня2.jpg",
+                name: "Ваня (монолог)",
+                text: "Меня очень обрадовал этот подарочек, с того момента я начал тебе писать почти каждый день, возможно, если бы не этот подарок, то дальше бы мы и не общались...",
+                next: "ch2_end_prompt"
+              },
+              ch2_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch3_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 3: Первая встреча
+             Атмосфера: Изначально обычный день в Минске, потом трепетная,
+             10 часов вечера, конец августа.
+          =================================================================== */
+          {
+            id: "chapter_3",
+            title: "Глава 3: Первая встреча",
+            audio: "/public/assets/aistudio/8bit-The-Summer-Ends.mp3",
+            scenes: {
+              ch3_01: {
+                bg: "/src/assets/images/чугуначный вакзал.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (монолог)",
+                text: "Мы стали чуть больше общаться и вот наконец мы должны встретиться.",
+                fade: true,
+                next: "ch3_02"
+              },
+              ch3_02: {
+                bg: "/src/assets/images/чугуначный вакзал.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в переписке)",
+                text: "ну что, встретимся сегодня?",
+                next: "ch3_03"
+              },
+              ch3_03: {
+                bg: "/src/assets/images/чугуначный вакзал.jpg",
+                character: "/src/assets/images/ксюша1.jpg",
+                name: "Ксюша (в переписке)",
+                text: "ну да, наверное, мне как раз нужно тетрадки купить, давай часов в 7?",
+                next: "ch3_04"
+              },
+              ch3_04: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Время близится к вечеру...",
+                fade: true,
+                next: "ch3_05"
+              },
+              ch3_05: {
+                bg: "/src/assets/images/минскГУМ.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в переписке)",
+                text: "ну ты где?",
+                fade: true,
+                next: "ch3_06"
+              },
+              ch3_06: {
+                bg: "/src/assets/images/минскГУМ.jpg",
+                character: "/src/assets/images/ксюша1.jpg",
+                name: "Ксюша (в переписке)",
+                text: "я не успеваю приехать.",
+                choices: [
+                  { text: "Написать: иди нах*й и заблокировать", next: "ch3_bad_block_1" },
+                  { text: "Написать: хорошо, я куплю тетрадки и привезу их прямо к тебе.", next: "ch3_07" }
+                ]
+              },
+
+              // Ветка 1: заблокировать — конец игры
+              ch3_bad_block_1: {
+                bg: "/src/assets/images/минскГУМ.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в переписке)",
+                text: "иди нах*й",
+                next: "ch3_bad_block_2"
+              },
+              ch3_bad_block_2: {
+                bg: null,
+                character: null,
+                name: "Система",
+                text: "Вы заблокировали Ксюшу. Общение закончено.",
+                fade: true,
+                effect: "blocked",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch3_06" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Ветка 2: купить тетрадки и поехать к Ксюше
+              ch3_07: {
+                bg: "src/assets/images/минскГУМ.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в переписке)",
+                text: "Хорошо, я куплю тетрадки и привезу их прямо к тебе.",
+                next: "ch3_08"
+              },
+              ch3_08: {
+                bg: "/src/assets/images/минскГУМ.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Магазины уже должны были закрываться, я пошел в ГУМ, до закрытия было буквально полчаса.",
+                fade: true,
+                next: "ch3_09"
+              },
+              ch3_09: {
+                bg: "/src/assets/images/тетрадки гум.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Я в ГУМе в отделе тетрадок",
+                choices: [
+                  { text: "Взять кринжовые тетрадки", next: "ch3_cringe_01" },
+                  { text: "Взять обычные тетрадки", next: "ch3_normal_01" }
+                ]
+              },
+
+              // --- Подветка А: кринжовые тетрадки (Ксюша похвалит, сюжет идёт дальше) ---
+              ch3_cringe_01: {
+                bg: "/src/assets/images/bg_ch3_metro_1797940834879.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (монолог в голове)",
+                text: "Я поехал на метро на каменную горку, в рюкзаке у меня куча тетрадей, я немного переживаю из-за встречи",
+                fade: true,
+                next: "ch3_cringe_02"
+              },
+              ch3_cringe_02: {
+                bg: "/src/assets/images/каменка.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: null,
+                text: "Я приехал, стоит ждет. Ксюша опаздывает.",
+                fade: true,
+                choices: [
+                  { text: "Уйти", next: "ending_broken_heart" },
+                  { text: "Подождать", next: "ch3_cringe_03" }
+                ]
+              },
+              ch3_cringe_03: {
+                bg: "/src/assets/images/грин.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в мыслях)",
+                text: "Какая она высокая, я её не так представлял...",
+                next: "ch3_cringe_04"
+              },
+              ch3_cringe_04: {
+                bg: "/src/assets/images/грин.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Ого, какие крутые тетрадки, спасибо большое!",
+                next: "ch3_cringe_05"
+              },
+              ch3_cringe_05: {
+                bg: "/src/assets/images/грин.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Пошли куда-нибудь, может в парк?",
+                next: "ch3_cringe_06"
+              },
+              ch3_cringe_06: {
+                bg: "/src/assets/images/грин.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Газ",
+                next: "ch3_cringe_07"
+              },
+              ch3_cringe_07: {
+                bg: "/src/assets/images/горка.jpg",
+                character: null,
+                name: null,
+                text: "Пошли в парк. В парке моросил дождь.",
+                fade: true,
+                next: "ch3_cringe_08"
+              },
+              ch3_cringe_08: {
+                bg: "/src/assets/images/горка.jpg",
+                character: null,
+                name: "Ваня (монолог)",
+                text: "Мы сидели на огромной детской площадке, прятались от дождя и смотрели друг на друга.\nВот так закончилось лето и началось наше общение.",
+                next: "ch3_end_prompt"
+              },
+              ch3_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch4_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              },
+
+              // --- Подветка Б: обычные тетрадки (Ксюше не понравятся -> конец общения) ---
+              ch3_normal_01: {
+                bg: "/src/assets/images/bg_ch3_metro_1797940834879.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (монолог в голове)",
+                text: "Я поехал на метро на станцию каменная горка, в рюкзаке у меня куча тетрадей, я немного переживаю из-за встречи",
+                fade: true,
+                next: "ch3_normal_02"
+              },
+              ch3_normal_02: {
+                bg: "/src/assets/images/каменка.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: null,
+                text: "Я приехал. Ксюша опять опаздывает.",
+                fade: true,
+                choices: [
+                  { text: "Уйти", next: "ending_broken_heart" },
+                  { text: "Подождать", next: "ch3_normal_03" }
+                ]
+              },
+              ch3_normal_03: {
+                bg: "/src/assets/images/bg_title_night_1797936660409.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (монолог в голове)",
+                text: "Ого, какая она высокая, я её не так представлял...",
+                next: "ch3_normal_04"
+              },
+              ch3_normal_04: {
+                bg: "/src/assets/images/bg_title_night_1797936660409.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Это обычные тетрадки?.. Мне такие совсем не нравятся.",
+                next: "ch3_normal_bad"
+              },
+              ch3_normal_bad: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Ксюше не понравились тетрадки, и она закончила общение...",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch3_09" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 4: Здравствуй чужая милая!
+             Атмосфера: праздничная, весёлая.
+          =================================================================== */
+          {
+            id: "chapter_4",
+            title: "Глава 4: Здравствуй чужая милая!",
+            scenes: {
+              ch4_01: {
+                bg: "/src/assets/images/немига.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Как с тобой не выйдем погулять, так дождь капает.",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                fade: true,
+                next: "ch4_02"
+              },
+              ch4_02: {
+                bg: "/src/assets/images/немига.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Не то слово!",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                next: "ch4_03"
+              },
+              ch4_03: {
+                bg: "/src/assets/images/немига.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Хоть бы не пропустить концерт Солодухи...",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                next: "ch4_04"
+              },
+              ch4_04: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Спустя 1 час",
+                fade: true,
+                next: "ch4_05"
+              },
+              ch4_05: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: "/src/assets/images/солодуха.jpg",
+                name: "Александр Солодуха",
+                text: "Прошлое не воротится, и не поможет слеза, поцеловать мне хочется дочки твоей глаза...",
+                audio: "/assets/aistudio/8bit-__________-_1__d890247d.mp3",
+                fade: true,
+                next: "ch4_06"
+              },
+              ch4_06: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: "/src/assets/images/солодуха.jpg",
+                name: "Александр Солодуха",
+                text: "Там, где зреет виноград зеленый, я под окнами бродил влюбленный!",
+                audio: "/public/assets/aistudio/8bit-Александр-Солодуха-Виноград-_mp3cut.net_.mp3",
+                fade: true,
+                next: "ch4_07"
+              },
+              ch4_07: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: null,
+                name: null,
+                text: "Концерт закончился.",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                fade: true,
+                next: "ch4_08"
+              },
+              ch4_08: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Давай сфоткаемся с Солодухой!",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                choices: [
+                  { text: "Согласиться", next: "ch4_photo_1" },
+                  { text: "Отказаться", next: "ch4_refuse_1" }
+                ]
+              },
+
+              // Ветка 1: Согласиться — фотоаппарат, звук и совместное фото с Солодухой
+              ch4_photo_1: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: null,
+                name: null,
+                text: "*Щёлк!* Фотоаппарат вспыхнул...",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                effect: "camera_flash",
+                next: "ch4_photo_2"
+              },
+              ch4_photo_2: {
+                bg: "/src/assets/images/фотоссолодухай.jpg",
+                character: null,
+                name: null,
+                text: "Наше совместное фото с Солодухой!",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                fade: true,
+                next: "ch4_end_prompt"
+              },
+
+              // Ветка 2: Отказаться — Ксюша обижается и общение заканчивается
+              ch4_refuse_1: {
+                bg: "/src/assets/images/сценасолодухи.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Ссыкло.",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                next: "ch4_refuse_2"
+              },
+              ch4_refuse_2: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Она обиделась, ушла, и общение закончилось...",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch4_08" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Конец 4 главы -> переход на 5 главу (ch5_01)
+              ch4_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти к следующей?",
+                audio: "/public/assets/aistudio/дождь (mp3cut.net).mp3",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch5_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 5: Реактор
+             Атмосфера: Начало сентября. Клуб Реактор, куча людей, все слэмятся,
+             пляшут, светят разноцветные прожектора.
+          =================================================================== */
+          {
+            id: "chapter_5",
+            title: "Глава 5: Реактор",
+            scenes: {
+              ch5_01: {
+                bg: "/src/assets/images/реакторвечер.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Будет круто, тебе понравится",
+                audio: "/public/assets/aistudio/звук улицы (mp3cut.net).mp3",
+                fade: true,
+                next: "ch5_02"
+              },
+              ch5_02: {
+                bg: "/src/assets/images/реакторвечер.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Увидим",
+                audio: "/public/assets/aistudio/звук улицы (mp3cut.net).mp3",
+                next: "ch5_03"
+              },
+              ch5_03: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/владкветкин.png",
+                name: "Асфиксия",
+                text: "Скора наступiць атараксiя... \nСкора наступiць атараксiя...",
+                audio: "/assets/aistudio/8bit-9__mp3cut.net__66a1dce8.mp3",
+                fade: true,
+                next: "ch5_04"
+              },
+              ch5_04: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Гоу слемиться!",
+                audio: "/public/assets/aistudio/ЛКСМ.mp3",
+                choices: [
+                  { text: "Согласиться", next: "ch5_mosh_1" },
+                  { text: "Отказаться", next: "ch5_refuse_1" }
+                ]
+              },
+
+              // Ветка 2: Отказаться — Ксюша скажет «Сцыкун» и выбьет зубы на мошпите
+              ch5_refuse_1: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Сцыкун",
+                audio: "/public/assets/aistudio/ЛКСМ.mp3",
+                next: "ch5_refuse_2"
+              },
+              ch5_refuse_2: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "В дальнейшем на мошпите Ксюша выбила мне зубы, и мы закончили общение...",
+                audio: "/public/assets/aistudio/ЛКСМ.mp3",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch5_04" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Ветка 1: Согласиться — веселимся и танцуем под песни Асфиксии
+              ch5_mosh_1: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: null,
+                name: null,
+                text: "Мы веселимся, слэмимся и танцуем под песни Асфиксии! Начинается последняя песня...",
+                audio: "/public/assets/aistudio/ЛКСМ.mp3",
+                next: "ch5_05"
+              },
+              ch5_05: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/владкветкин.png",
+                name: "Асфиксия",
+                text: "Ты спiш неспакойна, калi разважаешь пра тое, кiм ты хацеу стаць у мiнулым",
+                audio: "/assets/aistudio/8bit-________-____________mp3cut.net__29637bd9.mp3",
+                next: "ch5_06"
+              },
+              ch5_06: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/владкветкин.png",
+                name: "Асфиксия",
+                text: "ты цiха спяваеш сабе калаханку.\nа зранку забудуцца гэтыя думкi",
+                audio: "/assets/aistudio/8bit-________-____________mp3cut.net__29637bd9.mp3",
+                next: "ch5_07"
+              },
+              ch5_07: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/владкветкин.png",
+                name: "Асфиксия",
+                text: "Мая дарагая калекцыя памяцi гучна страляе па мне успамiнамi",
+                audio: "/assets/aistudio/8bit-________-____________mp3cut.net__29637bd9.mp3",
+                next: "ch5_08"
+              },
+              ch5_08: {
+                bg: "/src/assets/images/асфиксияконцерт.jpg",
+                character: "/src/assets/images/владкветкин.png",
+                name: "Асфиксия",
+                text: "АСIМIЛЯЦЫЯ АДБЫЛАСЯ, I МЫ СТАЛI ТЫМI, КАГО НЕНАВИДЗЕЛI.",
+                audio: "/assets/aistudio/8bit-________-____________mp3cut.net__29637bd9.mp3",
+                next: "ch5_09"
+              },
+              ch5_09: {
+                bg: "/src/assets/images/ректорночь.jpg",
+                character: "/src/assets/images/ксюша2.png",
+                name: "Ксюша",
+                text: "Это было реально круто!",
+                audio: "/public/assets/aistudio/звук улицы (mp3cut.net).mp3",
+                fade: true,
+                next: "ch5_10"
+              },
+              ch5_10: {
+                bg: "/src/assets/images/ректорночь.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня",
+                text: "Рад, что тебе понравилось!",
+                audio: "/public/assets/aistudio/звук улицы (mp3cut.net).mp3",
+                next: "ch5_end_prompt"
+              },
+              ch5_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти к следующей главе?",
+                audio: "/public/assets/aistudio/звук улицы (mp3cut.net).mp3",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch6_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 6: Вишневый пирог
+             Атмосфера: домашняя, уютная, тёплая, осенняя, октябрьская.
+          =================================================================== */
+          {
+            id: "chapter_6",
+            title: "Глава 6: Вишневый пирог",
+            audio: "/public/assets/aistudio/8bit-Twin-Peaks-Theme-Angelo-Badalamenti.mp3",
+            scenes: {
+              ch6_01: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: "/src/assets/images/ваня3.jpg",
+                name: "Ваня (мысли в голове)",
+                text: "Со временем мы привязались друг другу и между нами появилась маленькая искра, я стал приходить к тебе в гости, и вот в один из дней мы решили приготовить вишневый пирог и посмотреть твин пикс.",
+                fade: true,
+                next: "ch6_02"
+              },
+              ch6_02: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: "Ксюша",
+                text: "Ну что ж, приготовим нямку.",
+                next: "ch6_03"
+              },
+              ch6_03: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: "/src/assets/images/ваня3.jpg",
+                name: "Ваня",
+                text: "Гоу",
+                next: "ch6_04"
+              },
+
+              // Мини-игра на клики (месим тесто) + кнопка «Поставить пирог в духовку»
+              ch6_04: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: null,
+                name: null,
+                text: "Месим тесто для вишневого пирога! Кликай, пока тесто не будет готово, а потом поставь пирог в духовку.",
+                effect: "knead_minigame",
+                choices: [
+                  { text: "Поставить пирог в духовку", next: "ch6_05" }
+                ]
+              },
+              ch6_05: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: null,
+                name: null,
+                text: "Пирог поставлен в духовку. По уютной кухне начинает разливаться аромат вишни...",
+                next: "ch6_06"
+              },
+              ch6_06: {
+                bg: "/src/assets/images/твин пикс телек.jpg",
+                character: null,
+                name: null,
+                text: "Включили Твин Пикс.",
+                fade: true,
+                next: "ch6_07"
+              },
+              ch6_07: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: null,
+                text: "Ксюша положила голову на плечо.",
+                choices: [
+                  { text: "Приобнять", next: "ch6_hug" },
+                  { text: "Отпихнуть", next: "ch6_push_bad" }
+                ]
+              },
+
+              // Ветка 2: Отпихнуть -> выгонит из дома, разбитое сердечко
+              ch6_push_bad: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Ксюша обиделась и выгнала меня из дома. Общение закончилось...",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch6_07" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Ветка 1: Приобнять -> бабочки в животе
+              ch6_hug: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: null,
+                text: "У Ксюши появились бабочки в животе...",
+                effect: "butterflies",
+                next: "ch6_08"
+              },
+              ch6_08: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: "Ксюша",
+                text: "Мне кажется, что пирог уже готов.",
+                next: "ch6_09"
+              },
+              ch6_09: {
+                bg: "/src/assets/images/кухня.jpg",
+                character: null,
+                name: null,
+                text: "Пошли за пирогом.",
+                fade: true,
+                next: "ch6_10"
+              },
+              ch6_10: {
+                bg: "/src/assets/images/диван.jpg",
+                character: null,
+                name: null,
+                text: "Съели по кусочку. Романтическая атмосфера, оба засыпаем в обнимку...",
+                fade: true,
+                next: "ch6_11"
+              },
+              ch6_11: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ваня3.jpg",
+                name: "Ваня (мысли)",
+                text: "Я хочу ее поцеловать, но боюсь, вдруг она не хочет?",
+                next: "ch6_12"
+              },
+              ch6_12: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: "Ксюша",
+                text: "Ну давай я тебя поцелую",
+                choices: [
+                  { text: "Согласиться", next: "ch6_kiss" },
+                  { text: "Отказаться", next: "ch6_kiss_refuse" }
+                ]
+              },
+
+              // Ветка 2: Отказаться -> неловко и разбитое сердечко
+              ch6_kiss_refuse: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Стало неловко, и на этом всё закончилось...",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "ch6_12" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              },
+
+              // Ветка 1: Согласиться -> поцелуй и сердечки
+              ch6_kiss: {
+                bg: "/src/assets/images/дивцелуемся.jpg",
+                character: null,
+                name: null,
+                text: "Мы поцеловались, и над нами закружились сердечки...",
+                fade: true,
+                effect: "kiss_hearts",
+                next: "ch6_13"
+              },
+              ch6_13: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ваня3.jpg",
+                name: "Ваня",
+                text: "Уже поздно, мне пора ехать",
+                fade: true,
+                next: "ch6_14"
+              },
+              ch6_14: {
+                bg: "/src/assets/images/диван.jpg",
+                character: "/src/assets/images/ксюша3.jpg",
+                name: "Ксюша",
+                text: ";(",
+                next: "ch6_15"
+              },
+              ch6_15: {
+                bg: "/src/assets/images/целуемся.jpg",
+                character: null,
+                name: null,
+                text: "Ксюша проводила Ваню за дверь. Ксюша с Ваней целуются на прощание...",
+                fade: true,
+                effect: "kiss_hearts",
+                next: "ch6_end_prompt"
+              },
+              ch6_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Перейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch7_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 7: Я тебя люблю
+             Атмосфера: полная влюбленность, радость, уют.
+          =================================================================== */
+          {
+            id: "chapter_7",
+            title: "Глава 7: Я тебя люблю",
+            audio: "/public/assets/aistudio/8bit-to here knoes when (mp3cut.net).mp3",
+            scenes: {
+              ch7_01: {
+                bg: "/src/assets/images/люблютебя.jpg",
+                character: null,
+                name: "Ксюша (в Telegram)",
+                text: "люблю тебя, вань",
+                fade: true,
+                effect: "kiss_hearts",
+                next: "ch7_02"
+              },
+              ch7_02: {
+                bg: "/src/assets/images/комната общаги.jpg",
+                character: "/src/assets/images/ваня1.jpg",
+                name: "Ваня (в мыслях)",
+                text: "Я был очень счастлив это услышать, это был первый раз, когда ты мне это написала... Я помню как колотилось мое сердце в этот момент, я очень переживал, что ты этого никогда не скажешь, но я всё-таки услышал заветную фразу.",
+                next: "ch7_end_prompt"
+              },
+              ch7_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Конец главы.\nПерейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch8_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 8: Декабрь и снеговик
+             Атмосфера: Декабрь, выпал снег, скользко.
+          =================================================================== */
+          {
+            id: "chapter_8",
+            title: "Глава 8: Декабрь и снеговик",
+            audio: "/public/assets/aistudio/8bit-12. February (mp3cut.net).mp3",
+            scenes: {
+              ch8_01: {
+                bg: "/src/assets/images/10общажитие.jpg",
+                character: null,
+                name: "Ваня (в мыслях)",
+                text: "Порой не обязательно, чтобы случилось что-то грандиозное, чтобы ты запомнил этот день.",
+                fade: true,
+                next: "ch8_02"
+              },
+              ch8_02: {
+                bg: "/src/assets/images/рфостанофка.jpg",
+                character: null,
+                name: null,
+                text: "Идем с Ксюшей на остановку.",
+                next: "ch8_03"
+              },
+              ch8_03: {
+                bg: "/src/assets/images/рфостанофка.jpg",
+                character: null,
+                name: null,
+                text: "Снимаю Ксюшу на видео и смеюсь.",
+                next: "ch8_04"
+              },
+              ch8_04: {
+                bg: "/src/assets/images/упала.jpg",
+                character: null,
+                name: null,
+                text: "Ксюша поворачивается и падает.",
+                next: "ch8_05"
+              },
+              ch8_05: {
+                bg: "/src/assets/images/упала.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Я снял это на видео.",
+                next: "ch8_10"
+              },
+              ch8_10: {
+                bg: "/src/assets/images/снеговик.jpg",
+                character: null,
+                name: null,
+                text: "Автобус уехал перед носом и мы пошли на метро. По дороге мы решили слепить снеговика.",
+                fade: true,
+                next: "ch8_11"
+              },
+              ch8_11: {
+                bg: "/src/assets/images/яиксения.jpg",
+                character: null,
+                name: null,
+                text: "\"Наше фото со снеговиком\"",
+                next: "ch8_12"
+              },
+              ch8_12: {
+                bg: "/src/assets/images/яиксения.jpg",
+                character: null,
+                name: "Ваня (в мыслях)",
+                text: "Совсем обычный день, но как же мы тогда нахохотались.",
+                next: "ch8_end_prompt"
+              },
+              ch8_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Конец главы.\nПерейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch9_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 9: Снова на Асфиксии
+             Атмосфера: середина декабря, уютный концерт и совместное фото.
+          =================================================================== */
+          {
+            id: "chapter_9",
+            title: "Глава 9: Снова на Асфиксии",
+            audio: "/public/assets/aistudio/Роднае Асфіксія (mp3cut.net).mp3",
+            scenes: {
+              ch9_01: {
+                bg: "/src/assets/images/secretplace.jpg",
+                character: null,
+                name: null,
+                text: "В середине декабря мы снова решили пойти на асфиксию.",
+                fade: true,
+                next: "ch9_02"
+              },
+              ch9_02: {
+                bg: "/src/assets/images/декабрьконцерт.jpg",
+                character: null,
+                name: "Ваня",
+                text: "В этот раз было конечно тухленько, но в целом все равно очень весело",
+                next: "ch9_03"
+              },
+              ch9_03: {
+                bg: "/src/assets/images/совместное фото с асфиксии.jpg",
+                character: null,
+                name: null,
+                text: "\"Наше фото с концерта\"",
+                fade: true,
+                next: "ch9_end_prompt"
+              },
+              ch9_end_prompt: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Конец главы.\nПерейти к следующей главе?",
+                fade: true,
+                choices: [
+                  { text: "Да", next: "ch10_01" },
+                  { text: "Нет", next: "ending_broken_heart" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             ГЛАВА 10: С Новым 2027 годом! (Финал)
+             Атмосфера: новогодний уют, салют, тепло и любовь.
+          =================================================================== */
+          {
+            id: "chapter_10",
+            title: "Глава 10: С Новым 2027 годом!",
+            audio: "/public/assets/aistudio/Perfect Smashing Pumpkins (mp3cut.net).mp3",
+            scenes: {
+              ch10_01: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Вот и подошел год к концу, я очень рад что встретил тебя. Наше знакомство - это яркий пример того, как один выбор может повлиять на всё...",
+                fade: true,
+                next: "ch10_02"
+              },
+              ch10_02: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Я даже подумать не мог, что у меня появится такой прекрасный человек как ты",
+                next: "ch10_03"
+              },
+              ch10_03: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Ксюшенька, ты у меня самая лучшая, я тебя просто обожаю.",
+                next: "ch10_04"
+              },
+              ch10_04: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Это наш первый год вместе и очень надеюсь, что не последний.",
+                fade: true,
+                next: "ch10_05"
+              },
+              ch10_05: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: "Ваня",
+                text: "Удачи нам в будущем, поздравляю тебя с новым 2027 годом! Люблю тебя, буся!",
+                effect: "kiss_hearts",
+                next: "ch10_06"
+              },
+              ch10_06: {
+                bg: "/src/assets/images/коллаж.jpg",
+                character: null,
+                name: null,
+                text: "Конец года, но не конец истории...",
+                next: "ch10_07"
+              },
+              ch10_07: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "Продолжение следует...",
+                effect: "kiss_hearts",
+                isEnd: true,
+                choices: [
+                  { text: "Повторить", next: "__RESTART__" }
+                ]
+              }
+            }
+          },
+
+          /* ===================================================================
+             КОНЦОВКИ
+          =================================================================== */
+          {
+            id: "endings",
+            title: "Конец",
+            scenes: {
+              ending_broken_heart: {
+                bg: null,
+                character: null,
+                name: null,
+                text: "История остановилась на самом интересном месте...",
+                fade: true,
+                effect: "broken_heart",
+                isEnd: true,
+                choices: [
+                  { text: "Вернуться к выбору", next: "__BACK_TO_CHOICE__" },
+                  { text: "Начать сначала", next: "__RESTART__" }
+                ]
+              }
+            }
+          }
+        ]
+      };
+
+      /* =======================================================================
+         ДВИЖОК ВИЗУАЛЬНОЙ НОВЕЛЛЫ
+         ======================================================================= */
+      (function () {
+        const STORAGE_KEY = "pixel_vn_summer_panels_v1";
+        const TYPEWRITER_MS = 26;
+
+        // Строим плоский индекс всех сцен по ID для мгновенных переходов
+        const sceneIndex = {};
+        for (const chapter of STORY.chapters) {
+          for (const [sceneId, sceneData] of Object.entries(chapter.scenes)) {
+            sceneIndex[sceneId] = {
+              id: sceneId,
+              chapterId: chapter.id,
+              chapterTitle: chapter.title,
+              audio: chapter.audio || null,
+              ...sceneData
+            };
+          }
+        }
+
+        // Ссылки на DOM-элементы
+        const body = document.body;
+        const bgStage = document.getElementById("bg-stage");
+        const titleScreen = document.getElementById("title-screen");
+        const titleBackdropImg = document.getElementById("title-backdrop-img");
+        const btnStartPrimary = document.getElementById("btn-start-primary");
+        const btnStartNew = document.getElementById("btn-start-new");
+
+        const hudBar = document.getElementById("hud-bar");
+        const hudChapter = document.getElementById("hud-chapter");
+        const btnSound = document.getElementById("btn-sound");
+        const btnRestart = document.getElementById("btn-restart");
+        const soundWave1 = document.getElementById("sound-wave-1");
+        const soundWave2 = document.getElementById("sound-wave-2");
+
+        const gameStage = document.getElementById("game-stage");
+        const effectSlot = document.getElementById("effect-slot");
+        const characterSlot = document.getElementById("character-slot");
+        const choicesContainer = document.getElementById("choices-container");
+        const speakerNameEl = document.getElementById("speaker-name");
+        const dialogueBox = document.getElementById("dialogue-box");
+        const dialogueTextEl = document.getElementById("dialogue-text");
+        const advanceIndicator = document.getElementById("advance-indicator");
+        const fadeCurtain = document.getElementById("fade-curtain");
+
+        const restartModal = document.getElementById("restart-modal");
+        const btnConfirmRestart = document.getElementById("btn-confirm-restart");
+        const btnCancelRestart = document.getElementById("btn-cancel-restart");
+
+        // Состояние игры
+        const state = {
+          mode: "title", // "title" | "playing" | "gameover"
+          currentSceneId: STORY.startScene,
+          currentBgPath: undefined,
+          currentCharacterPath: undefined,
+          isTyping: false,
+          isTransitioning: false,
+          fullText: "",
+          typedChars: 0,
+          typeTimer: null,
+          soundEnabled: true,
+          lastChoiceSceneId: null
+        };
+
+        // ---------------------------------------------------------------------
+        // Мягкий 8-bit звук (Web Audio API) для печатной машинки и кнопок
+        // ---------------------------------------------------------------------
+        let audioCtx = null;
+        let hasUserGesture = false;
+
+        function markUserGesture() {
+          hasUserGesture = true;
+          if (pendingSceneAudioSrc && state.soundEnabled) {
+            if (state.mode === "title" && STORY.titleAudio === pendingSceneAudioSrc) {
+              playSceneAudio(pendingSceneAudioSrc);
+            } else {
+              const cur = sceneIndex[state.currentSceneId];
+              if (cur && cur.audio === pendingSceneAudioSrc) {
+                playSceneAudio(pendingSceneAudioSrc);
+              }
+            }
+          }
+        }
+        window.addEventListener("pointerdown", markUserGesture, { once: true, passive: true });
+        window.addEventListener("keydown", markUserGesture, { once: true, passive: true });
+
+        function ensureAudio() {
+          if (!state.soundEnabled || !hasUserGesture) return null;
+          try {
+            const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextCtor) return null;
+            if (!audioCtx) audioCtx = new AudioContextCtor();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            return audioCtx;
+          } catch {
+            return null;
+          }
+        }
+
+        function playBlip(freq, duration, volume, type) {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type || "square";
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            gain.gain.setValueAtTime(volume || 0.025, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (duration || 0.04));
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + (duration || 0.04));
+          } catch {
+            // Игнорируем ограничения аудио в браузере
+          }
+        }
+
+        function getVoicePitch(name) {
+          if (!name) return 320;
+          const lower = name.toLowerCase();
+          if (lower.includes("ксюша")) return 520;
+          if (lower.includes("ваня")) return 350;
+          return 410;
+        }
+
+        // Фоновая песня для отдельных сцен (поле audio в сценарии)
+        let sceneAudio = null;
+        let currentSceneAudioSrc = null;
+        let pendingSceneAudioSrc = null;
+
+        function stopSceneAudio() {
+          pendingSceneAudioSrc = null;
+          currentSceneAudioSrc = null;
+          if (sceneAudio) {
+            try {
+              sceneAudio.pause();
+              sceneAudio.currentTime = 0;
+            } catch {
+              // Игнорируем ошибки остановки аудио
+            }
+            sceneAudio = null;
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Предзагрузка следующей сцены наперёд (по 1 шагу вперёд)
+        // ---------------------------------------------------------------------
+        const MAX_PRELOADED_IMAGES = 12;
+        const MAX_PRELOADED_AUDIOS = 2;
+        const preloadedImages = new Map();
+        const preloadedAudios = new Map();
+        let preloadTimer = null;
+
+        function preloadImage(src) {
+          if (!src) return;
+          if (preloadedImages.has(src)) {
+            const existing = preloadedImages.get(src);
+            preloadedImages.delete(src);
+            preloadedImages.set(src, existing);
+            return;
+          }
+          const img = new Image();
+          img.decoding = "async";
+          img.referrerPolicy = "no-referrer";
+          img.src = src;
+          if (typeof img.decode === "function") {
+            img.decode().catch(function () {
+              // Игнорируем ошибки декодирования (например, для отсутствующих файлов)
+            });
+          }
+          preloadedImages.set(src, img);
+          if (preloadedImages.size > MAX_PRELOADED_IMAGES) {
+            const oldestKey = preloadedImages.keys().next().value;
+            preloadedImages.delete(oldestKey);
+          }
+        }
+
+        function preloadAudio(src) {
+          if (!src || src === currentSceneAudioSrc || preloadedAudios.has(src)) return;
+          try {
+            const audio = new Audio();
+            audio.preload = "auto";
+            audio.loop = true;
+            audio.volume = 0.35;
+            audio.src = src;
+            audio.load();
+            preloadedAudios.set(src, audio);
+            if (preloadedAudios.size > MAX_PRELOADED_AUDIOS) {
+              const oldestKey = preloadedAudios.keys().next().value;
+              preloadedAudios.delete(oldestKey);
+            }
+          } catch {
+            // Игнорируем ограничения браузера при предзагрузке аудио
+          }
+        }
+
+        function preloadScene(scene) {
+          if (!scene) return;
+          if (scene.bg) preloadImage(scene.bg);
+          if (scene.character) preloadImage(scene.character);
+          if (scene.audio) preloadAudio(scene.audio);
+        }
+
+        function preloadNextScenes(scene) {
+          if (!scene) return;
+          if (preloadTimer) {
+            clearTimeout(preloadTimer);
+            preloadTimer = null;
+          }
+          const nextIds = [];
+          if (scene.next && sceneIndex[scene.next]) {
+            nextIds.push(scene.next);
+          }
+          if (Array.isArray(scene.choices)) {
+            scene.choices.forEach(function (choice) {
+              const targetId =
+                choice && choice.next === "__BACK_TO_CHOICE__"
+                  ? state.lastChoiceSceneId
+                  : choice && choice.next;
+              if (
+                targetId &&
+                targetId !== "__RESTART__" &&
+                sceneIndex[targetId] &&
+                nextIds.indexOf(targetId) === -1
+              ) {
+                nextIds.push(targetId);
+              }
+            });
+          }
+          if (nextIds.length === 0) return;
+
+          preloadTimer = setTimeout(function () {
+            preloadTimer = null;
+            nextIds.forEach(function (id) {
+              preloadScene(sceneIndex[id]);
+            });
+          }, 80);
+        }
+
+        function playSceneAudio(src) {
+          if (!src) {
+            stopSceneAudio();
+            return;
+          }
+          if (currentSceneAudioSrc === src && sceneAudio) {
+            if (state.soundEnabled && sceneAudio.paused) {
+              sceneAudio.play().catch(function () {
+                pendingSceneAudioSrc = src;
+              });
+            }
+            return;
+          }
+          stopSceneAudio();
+          currentSceneAudioSrc = src;
+          if (preloadedAudios.has(src)) {
+            sceneAudio = preloadedAudios.get(src);
+            preloadedAudios.delete(src);
+            try {
+              sceneAudio.currentTime = 0;
+            } catch {
+              // Игнорируем, если метаданные ещё не готовы
+            }
+          } else {
+            sceneAudio = new Audio(src);
+          }
+          sceneAudio.loop = true;
+          sceneAudio.volume = 0.35;
+          if (!state.soundEnabled) {
+            pendingSceneAudioSrc = src;
+            return;
+          }
+          pendingSceneAudioSrc = null;
+          sceneAudio.play().catch(function () {
+            pendingSceneAudioSrc = src;
+          });
+        }
+
+        // ---------------------------------------------------------------------
+        // Работа с localStorage (сохранение прогресса)
+        // ---------------------------------------------------------------------
+        function loadSavedSceneId() {
+          try {
+            const saved = window.localStorage.getItem(STORAGE_KEY);
+            if (saved && sceneIndex[saved]) {
+              return saved;
+            }
+          } catch {
+            // localStorage может быть недоступен
+          }
+          return null;
+        }
+
+        function saveSceneId(sceneId) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, sceneId);
+          } catch {
+            // Тихо пропускаем при запрете записи
+          }
+        }
+
+        function clearSave() {
+          state.lastChoiceSceneId = null;
+          try {
+            window.localStorage.removeItem(STORAGE_KEY);
+            window.localStorage.removeItem(STORAGE_KEY + "_last_choice");
+          } catch {
+            // Тихо пропускаем
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Генератор аккуратных цветных пиксельных заглушек для недостающих картинок
+        // ---------------------------------------------------------------------
+        const PLACEHOLDER_PALETTES = [
+          { bg1: "#1d274d", bg2: "#283666", accent: "#ffca63" },
+          { bg1: "#2d1e42", bg2: "#3f2a5c", accent: "#ff8ca3" },
+          { bg1: "#17373a", bg2: "#214d52", accent: "#7ae5d3" },
+          { bg1: "#3a2328", bg2: "#523037", accent: "#ffb774" },
+          { bg1: "#1e2e24", bg2: "#2a4233", accent: "#a8e67e" }
+        ];
+
+        function pickPaletteForPath(filePath) {
+          let hash = 0;
+          const str = String(filePath || "");
+          for (let i = 0; i < str.length; i++) {
+            hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+          }
+          return PLACEHOLDER_PALETTES[hash % PLACEHOLDER_PALETTES.length];
+        }
+
+        function createBgPlaceholder(filePath) {
+          const palette = pickPaletteForPath(filePath);
+          const wrapper = document.createElement("div");
+          wrapper.className = "bg-placeholder";
+          wrapper.setAttribute("data-placeholder-file", filePath);
+          wrapper.style.backgroundColor = palette.bg1;
+          wrapper.style.backgroundImage =
+            "linear-gradient(45deg, " +
+            palette.bg2 +
+            " 25%, transparent 25%), " +
+            "linear-gradient(-45deg, " +
+            palette.bg2 +
+            " 25%, transparent 25%), " +
+            "linear-gradient(45deg, transparent 75%, " +
+            palette.bg2 +
+            " 75%), " +
+            "linear-gradient(-45deg, transparent 75%, " +
+            palette.bg2 +
+            " 75%)";
+          wrapper.style.backgroundPosition = "0 0, 0 16px, 16px -16px, -16px 0";
+
+          const card = document.createElement("div");
+          card.className = "bg-placeholder-card";
+          card.style.borderColor = palette.accent;
+
+          const kicker = document.createElement("div");
+          kicker.className = "placeholder-kicker";
+          kicker.style.color = palette.accent;
+          kicker.textContent = "ФОН (ФАЙЛ НЕ НАЙДЕН)";
+
+          const label = document.createElement("div");
+          label.className = "placeholder-filename";
+          label.textContent = filePath;
+
+          card.appendChild(kicker);
+          card.appendChild(label);
+          wrapper.appendChild(card);
+          return wrapper;
+        }
+
+        function createCharacterPlaceholder(filePath, speakerName) {
+          const palette = pickPaletteForPath(filePath);
+          const box = document.createElement("div");
+          box.className = "character-placeholder";
+          box.setAttribute("data-placeholder-file", filePath);
+          box.style.backgroundColor = palette.bg1;
+          box.style.borderColor = palette.accent;
+          box.style.backgroundImage =
+            "linear-gradient(45deg, " +
+            palette.bg2 +
+            " 25%, transparent 25%), " +
+            "linear-gradient(-45deg, " +
+            palette.bg2 +
+            " 25%, transparent 25%), " +
+            "linear-gradient(45deg, transparent 75%, " +
+            palette.bg2 +
+            " 75%), " +
+            "linear-gradient(-45deg, transparent 75%, " +
+            palette.bg2 +
+            " 75%)";
+          box.style.backgroundPosition = "0 0, 0 10px, 10px -10px, -10px 0";
+
+          const svgNS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(svgNS, "svg");
+          svg.setAttribute("viewBox", "0 0 16 16");
+          svg.setAttribute("width", "64");
+          svg.setAttribute("height", "64");
+          svg.setAttribute("shape-rendering", "crispEdges");
+          svg.setAttribute("aria-hidden", "true");
+          const rects = [
+            [6, 2, 4, 4, palette.accent],
+            [5, 3, 6, 3, palette.accent],
+            [6, 6, 4, 1, "#ffffff"],
+            [4, 7, 8, 5, palette.accent],
+            [3, 8, 10, 4, palette.accent],
+            [5, 12, 2, 3, "#ffffff"],
+            [9, 12, 2, 3, "#ffffff"]
+          ];
+          for (const [x, y, w, h, fill] of rects) {
+            const r = document.createElementNS(svgNS, "rect");
+            r.setAttribute("x", String(x));
+            r.setAttribute("y", String(y));
+            r.setAttribute("width", String(w));
+            r.setAttribute("height", String(h));
+            r.setAttribute("fill", fill);
+            svg.appendChild(r);
+          }
+
+          const kicker = document.createElement("div");
+          kicker.className = "placeholder-kicker";
+          kicker.style.color = palette.accent;
+          kicker.style.marginBottom = "0";
+          kicker.textContent = speakerName ? "СПРАЙТ · " + speakerName : "СПРАЙТ";
+
+          const fileBadge = document.createElement("div");
+          fileBadge.className = "character-placeholder-file";
+          fileBadge.textContent = filePath;
+
+          box.appendChild(svg);
+          box.appendChild(kicker);
+          box.appendChild(fileBadge);
+          return box;
+        }
+
+        // ---------------------------------------------------------------------
+        // Отрисовка фона, спрайта и специальных сюжетных 16-bit эффектов
+        // ---------------------------------------------------------------------
+        function renderBackground(bgPath) {
+          if (state.currentBgPath === bgPath) return;
+          state.currentBgPath = bgPath;
+          bgStage.innerHTML = "";
+
+          if (!bgPath) {
+            bgStage.style.background = "#05060c";
+            return;
+          }
+
+          const img = document.createElement("img");
+          img.className = "bg-img pixel-art";
+          img.alt = "Фон сцены";
+          img.referrerPolicy = "no-referrer";
+          img.onerror = function () {
+            bgStage.innerHTML = "";
+            bgStage.appendChild(createBgPlaceholder(bgPath));
+          };
+          img.src = bgPath;
+          bgStage.appendChild(img);
+        }
+
+        function renderCharacter(charPath, speakerName) {
+          if (state.currentCharacterPath === charPath) {
+            return;
+          }
+          state.currentCharacterPath = charPath;
+          characterSlot.innerHTML = "";
+          if (!charPath) {
+            characterSlot.classList.add("is-hidden");
+            return;
+          }
+
+          characterSlot.classList.remove("is-hidden");
+          // Перезапускаем короткую пиксельную анимацию появления при смене спрайта
+          characterSlot.style.animation = "none";
+          void characterSlot.offsetWidth;
+          characterSlot.style.animation = "";
+
+          const isJpg = /\.(jpe?g)(\?.*)?$/i.test(charPath);
+          const img = document.createElement("img");
+          img.className = "character-img pixel-art";
+          img.alt = speakerName || "Персонаж";
+          img.referrerPolicy = "no-referrer";
+
+          img.onerror = function () {
+            characterSlot.innerHTML = "";
+            characterSlot.appendChild(createCharacterPlaceholder(charPath, speakerName));
+          };
+
+          if (isJpg) {
+            const frame = document.createElement("div");
+            frame.className = "character-frame";
+            frame.appendChild(img);
+            characterSlot.appendChild(frame);
+          } else {
+            characterSlot.appendChild(img);
+          }
+
+          img.src = charPath;
+        }
+
+        function renderEffect(effectName) {
+          effectSlot.innerHTML = "";
+          if (!effectName) {
+            effectSlot.classList.add("is-hidden");
+            return;
+          }
+
+          effectSlot.classList.remove("is-hidden");
+
+          if (effectName === "broken_heart") {
+            effectSlot.innerHTML =
+              '<div class="broken-heart-wrap" role="img" aria-label="Разбитое пиксельное сердечко">' +
+              '<svg class="broken-heart-svg pixel-art" viewBox="0 0 18 16" shape-rendering="crispEdges">' +
+              /* Левая половинка сердца */
+              '<rect x="2" y="2" width="4" height="1" fill="#04050a"/>' +
+              '<rect x="1" y="3" width="1" height="4" fill="#04050a"/>' +
+              '<rect x="2" y="7" width="1" height="2" fill="#04050a"/>' +
+              '<rect x="3" y="9" width="1" height="2" fill="#04050a"/>' +
+              '<rect x="4" y="11" width="2" height="1" fill="#04050a"/>' +
+              '<rect x="6" y="12" width="2" height="2" fill="#04050a"/>' +
+              '<rect x="2" y="3" width="5" height="4" fill="#e63946"/>' +
+              '<rect x="3" y="4" width="2" height="2" fill="#ff7582"/>' +
+              '<rect x="3" y="7" width="5" height="2" fill="#e63946"/>' +
+              '<rect x="4" y="9" width="3" height="2" fill="#c92434"/>' +
+              '<rect x="6" y="11" width="2" height="1" fill="#9c1624"/>' +
+              /* Правая половинка (слегка смещена трещиной) */
+              '<rect x="11" y="1" width="4" height="1" fill="#04050a"/>' +
+              '<rect x="15" y="2" width="1" height="4" fill="#04050a"/>' +
+              '<rect x="14" y="6" width="1" height="2" fill="#04050a"/>' +
+              '<rect x="13" y="8" width="1" height="2" fill="#04050a"/>' +
+              '<rect x="11" y="10" width="2" height="1" fill="#04050a"/>' +
+              '<rect x="10" y="11" width="2" height="2" fill="#04050a"/>' +
+              '<rect x="10" y="2" width="5" height="4" fill="#e63946"/>' +
+              '<rect x="13" y="3" width="1" height="2" fill="#ff7582"/>' +
+              '<rect x="9" y="6" width="5" height="2" fill="#e63946"/>' +
+              '<rect x="10" y="8" width="3" height="2" fill="#c92434"/>' +
+              '<rect x="10" y="10" width="1" height="1" fill="#9c1624"/>' +
+              /* Пиксельные осколки трещины */
+              '<rect x="8" y="4" width="1" height="1" fill="#ffd1d6"/>' +
+              '<rect x="7" y="6" width="1" height="1" fill="#ffd1d6"/>' +
+              '<rect x="9" y="9" width="1" height="1" fill="#ffd1d6"/>' +
+              '<rect x="8" y="14" width="1" height="1" fill="#e63946"/>' +
+              "</svg>" +
+              "</div>";
+            playBlip(220, 0.16, 0.04, "triangle");
+            setTimeout(function () {
+              playBlip(165, 0.24, 0.04, "triangle");
+            }, 170);
+          } else if (effectName === "telegram_gift") {
+            effectSlot.innerHTML =
+              '<div class="effect-card effect-card--gift">' +
+              '<svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="7" y="1" width="2" height="3" fill="#ffca63"/>' +
+              '<rect x="6" y="4" width="4" height="2" fill="#ffca63"/>' +
+              '<rect x="1" y="6" width="14" height="2" fill="#ffca63"/>' +
+              '<rect x="3" y="8" width="10" height="2" fill="#ffca63"/>' +
+              '<rect x="4" y="10" width="8" height="2" fill="#f0a82e"/>' +
+              '<rect x="3" y="12" width="3" height="2" fill="#f0a82e"/>' +
+              '<rect x="10" y="12" width="3" height="2" fill="#f0a82e"/>' +
+              '<rect x="7" y="5" width="2" height="3" fill="#fff6c7"/>' +
+              "</svg>" +
+              "<div>" +
+              '<p class="effect-card-title">Подарок в Telegram · 50 ★</p>' +
+              '<p class="effect-card-sub">От: Ксюша · С днём рождения!</p>' +
+              "</div>" +
+              "</div>";
+            playBlip(523, 0.09, 0.03, "square");
+            setTimeout(function () {
+              playBlip(659, 0.09, 0.03, "square");
+            }, 90);
+            setTimeout(function () {
+              playBlip(784, 0.16, 0.035, "square");
+            }, 180);
+          } else if (effectName === "blocked") {
+            effectSlot.innerHTML =
+              '<div class="effect-card effect-card--blocked">' +
+              '<svg width="40" height="40" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="5" y="1" width="6" height="2" fill="#e63946"/>' +
+              '<rect x="3" y="3" width="2" height="2" fill="#e63946"/>' +
+              '<rect x="11" y="3" width="2" height="2" fill="#e63946"/>' +
+              '<rect x="1" y="5" width="2" height="6" fill="#e63946"/>' +
+              '<rect x="13" y="5" width="2" height="6" fill="#e63946"/>' +
+              '<rect x="3" y="11" width="2" height="2" fill="#e63946"/>' +
+              '<rect x="11" y="11" width="2" height="2" fill="#e63946"/>' +
+              '<rect x="5" y="13" width="6" height="2" fill="#e63946"/>' +
+              '<rect x="4" y="4" width="2" height="2" fill="#ffffff"/>' +
+              '<rect x="6" y="6" width="2" height="2" fill="#ffffff"/>' +
+              '<rect x="8" y="8" width="2" height="2" fill="#ffffff"/>' +
+              '<rect x="10" y="10" width="2" height="2" fill="#ffffff"/>' +
+              "</svg>" +
+              "<div>" +
+              '<p class="effect-card-title">Пользователь заблокировал вас</p>' +
+              '<p class="effect-card-sub">Отправка сообщений ограничена</p>' +
+              "</div>" +
+              "</div>";
+            playBlip(200, 0.12, 0.035, "sawtooth");
+            setTimeout(function () {
+              playBlip(140, 0.18, 0.035, "sawtooth");
+            }, 120);
+          } else if (effectName === "camera_flash") {
+            effectSlot.innerHTML =
+              '<div class="effect-card effect-card--gift">' +
+              '<svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="5" y="2" width="4" height="2" fill="#ffca63"/>' +
+              '<rect x="1" y="4" width="14" height="9" fill="#e6ecf7"/>' +
+              '<rect x="2" y="5" width="12" height="7" fill="#1d2340"/>' +
+              '<rect x="6" y="6" width="4" height="5" fill="#85d4ff"/>' +
+              '<rect x="7" y="7" width="2" height="3" fill="#ffffff"/>' +
+              '<rect x="11" y="5" width="2" height="1" fill="#ffca63"/>' +
+              "</svg>" +
+              "<div>" +
+              '<p class="effect-card-title">Щёлк! Фото готово</p>' +
+              '<p class="effect-card-sub">Концерт Александра Солодухи</p>' +
+              "</div>" +
+              "</div>";
+            /* Звук затвора фотоаппарата + короткая белая вспышка */
+            playBlip(1200, 0.03, 0.04, "square");
+            setTimeout(function () {
+              playBlip(860, 0.04, 0.03, "triangle");
+            }, 45);
+            fadeCurtain.style.background = "#ffffff";
+            fadeCurtain.classList.add("is-active");
+            setTimeout(function () {
+              fadeCurtain.classList.remove("is-active");
+              setTimeout(function () {
+                fadeCurtain.style.background = "";
+              }, 460);
+            }, 110);
+          } else if (effectName === "knead_minigame") {
+            const TARGET_KNEADS = 8;
+            let kneads = 0;
+            state.minigameLocked = true;
+
+            effectSlot.innerHTML =
+              '<div class="minigame-card" id="knead-minigame">' +
+              '<svg id="knead-dough-svg" class="minigame-dough pixel-art" width="76" height="60" viewBox="0 0 20 16" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="5" y="2" width="10" height="2" fill="#f7dca4"/>' +
+              '<rect x="3" y="4" width="14" height="4" fill="#f2cd83"/>' +
+              '<rect x="5" y="4" width="4" height="2" fill="#fff2cc"/>' +
+              '<rect x="2" y="8" width="16" height="3" fill="#b85d38"/>' +
+              '<rect x="3" y="11" width="14" height="3" fill="#8f4324"/>' +
+              '<rect x="5" y="14" width="10" height="2" fill="#5e2a14"/>' +
+              "</svg>" +
+              '<div class="minigame-bar-track" aria-hidden="true">' +
+              '<div id="knead-bar-fill" class="minigame-bar-fill"></div>' +
+              "</div>" +
+              '<button type="button" id="btn-knead" class="minigame-btn">Месить тесто! (0/' +
+              TARGET_KNEADS +
+              ")</button>" +
+              "</div>";
+
+            const kneadBtn = document.getElementById("btn-knead");
+            const barFill = document.getElementById("knead-bar-fill");
+            const doughSvg = document.getElementById("knead-dough-svg");
+
+            kneadBtn.addEventListener("click", function () {
+              if (kneads >= TARGET_KNEADS) return;
+              kneads += 1;
+              const pct = Math.round((kneads / TARGET_KNEADS) * 100);
+              barFill.style.width = pct + "%";
+
+              doughSvg.classList.add("is-squished");
+              setTimeout(function () {
+                doughSvg.classList.remove("is-squished");
+              }, 95);
+
+              playBlip(280 + kneads * 35, 0.05, 0.03, "triangle");
+
+              if (kneads >= TARGET_KNEADS) {
+                state.minigameLocked = false;
+                kneadBtn.disabled = true;
+                kneadBtn.textContent = "Тесто готово! (8/8)";
+                playBlip(587, 0.08, 0.03, "square");
+                setTimeout(function () {
+                  playBlip(784, 0.14, 0.035, "square");
+                }, 90);
+                choicesContainer.querySelectorAll(".choice-btn").forEach(function (b) {
+                  b.disabled = false;
+                });
+              } else {
+                kneadBtn.textContent = "Месить тесто! (" + kneads + "/" + TARGET_KNEADS + ")";
+              }
+            });
+          } else if (effectName === "butterflies") {
+            const butterflySvg =
+              '<svg class="pixel-float-item pixel-art" width="44" height="36" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="2" y="1" width="4" height="4" fill="#ffca63"/>' +
+              '<rect x="10" y="1" width="4" height="4" fill="#ffca63"/>' +
+              '<rect x="3" y="2" width="2" height="2" fill="#ff8ca3"/>' +
+              '<rect x="11" y="2" width="2" height="2" fill="#ff8ca3"/>' +
+              '<rect x="7" y="2" width="2" height="8" fill="#1d2340"/>' +
+              '<rect x="3" y="6" width="3" height="4" fill="#ffb774"/>' +
+              '<rect x="10" y="6" width="3" height="4" fill="#ffb774"/>' +
+              "</svg>";
+            effectSlot.innerHTML =
+              '<div class="pixel-float-row" role="img" aria-label="Пиксельные бабочки">' +
+              butterflySvg +
+              butterflySvg +
+              butterflySvg +
+              "</div>";
+            playBlip(587, 0.08, 0.025, "triangle");
+            setTimeout(function () {
+              playBlip(784, 0.12, 0.025, "triangle");
+            }, 95);
+          } else if (effectName === "kiss_hearts") {
+            const heartSvg =
+              '<svg class="pixel-float-item pixel-art" width="42" height="38" viewBox="0 0 14 12" shape-rendering="crispEdges" aria-hidden="true">' +
+              '<rect x="2" y="1" width="4" height="1" fill="#e63946"/>' +
+              '<rect x="8" y="1" width="4" height="1" fill="#e63946"/>' +
+              '<rect x="1" y="2" width="12" height="3" fill="#ff5d78"/>' +
+              '<rect x="3" y="2" width="2" height="2" fill="#ffc2cd"/>' +
+              '<rect x="2" y="5" width="10" height="2" fill="#e63946"/>' +
+              '<rect x="4" y="7" width="6" height="2" fill="#e63946"/>' +
+              '<rect x="6" y="9" width="2" height="2" fill="#c92434"/>' +
+              "</svg>";
+            effectSlot.innerHTML =
+              '<div class="pixel-float-row" role="img" aria-label="Пиксельные сердечки">' +
+              heartSvg +
+              heartSvg +
+              heartSvg +
+              "</div>";
+            playBlip(523, 0.08, 0.028, "triangle");
+            setTimeout(function () {
+              playBlip(659, 0.08, 0.028, "triangle");
+            }, 90);
+            setTimeout(function () {
+              playBlip(784, 0.14, 0.03, "triangle");
+            }, 180);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Эффект печатной машинки
+        // ---------------------------------------------------------------------
+        function stopTypewriter() {
+          if (state.typeTimer) {
+            clearInterval(state.typeTimer);
+            state.typeTimer = null;
+          }
+        }
+
+        function finishTypingImmediately() {
+          stopTypewriter();
+          state.isTyping = false;
+          state.typedChars = state.fullText.length;
+          dialogueTextEl.textContent = state.fullText;
+          onLineFinished();
+        }
+
+        function startTypewriter(text, speakerName) {
+          stopTypewriter();
+          state.fullText = text || "";
+          state.typedChars = 0;
+          state.isTyping = true;
+          dialogueTextEl.textContent = "";
+          advanceIndicator.classList.add("is-hidden");
+          choicesContainer.classList.add("is-hidden");
+          choicesContainer.innerHTML = "";
+
+          const prefersReduced =
+            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (prefersReduced || state.fullText.length === 0) {
+            finishTypingImmediately();
+            return;
+          }
+
+          const voiceFreq = getVoicePitch(speakerName);
+          state.typeTimer = setInterval(function () {
+            state.typedChars += 1;
+            dialogueTextEl.textContent = state.fullText.slice(0, state.typedChars);
+
+            const ch = state.fullText[state.typedChars - 1];
+            if (ch && ch !== " " && state.typedChars % 3 === 1) {
+              const jitter = (Math.random() - 0.5) * 28;
+              playBlip(voiceFreq + jitter, 0.036, 0.085, "square");
+            }
+
+            if (state.typedChars >= state.fullText.length) {
+              finishTypingImmediately();
+            }
+          }, TYPEWRITER_MS);
+        }
+
+        function onLineFinished() {
+          const scene = sceneIndex[state.currentSceneId];
+          if (!scene) return;
+
+          if (Array.isArray(scene.choices) && scene.choices.length > 0) {
+            advanceIndicator.classList.add("is-hidden");
+            renderChoices(scene.choices);
+          } else if (scene.next) {
+            advanceIndicator.classList.remove("is-hidden");
+          } else {
+            advanceIndicator.classList.add("is-hidden");
+          }
+        }
+
+        function renderChoices(choices) {
+          choicesContainer.innerHTML = "";
+          choices.forEach(function (choice, idx) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.setAttribute("data-choice-index", String(idx + 1));
+            if (state.minigameLocked) {
+              btn.disabled = true;
+            }
+
+            const arrow = document.createElement("span");
+            arrow.className = "choice-arrow";
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "►";
+
+            const label = document.createElement("span");
+            label.textContent = choice.text;
+
+            const hint = document.createElement("span");
+            hint.className = "choice-index";
+            hint.setAttribute("aria-hidden", "true");
+            hint.textContent = "[" + (idx + 1) + "]";
+
+            btn.appendChild(arrow);
+            btn.appendChild(label);
+            btn.appendChild(hint);
+
+            btn.addEventListener("click", function () {
+              playBlip(580, 0.06, 0.025, "square");
+              handleChoiceSelect(choice.next);
+            });
+
+            choicesContainer.appendChild(btn);
+          });
+          choicesContainer.classList.remove("is-hidden");
+        }
+
+        function handleChoiceSelect(nextId) {
+          if (state.isTransitioning) return;
+          if (nextId === "__RESTART__") {
+            restartGameNow();
+            return;
+          }
+          if (nextId === "__BACK_TO_CHOICE__") {
+            const backId =
+              state.lastChoiceSceneId && sceneIndex[state.lastChoiceSceneId]
+                ? state.lastChoiceSceneId
+                : STORY.startScene;
+            showScene(backId);
+            return;
+          }
+          const currentScene = sceneIndex[state.currentSceneId];
+          if (currentScene && !currentScene.isEnd) {
+            state.lastChoiceSceneId = state.currentSceneId;
+            try {
+              window.localStorage.setItem(STORAGE_KEY + "_last_choice", state.currentSceneId);
+            } catch {
+              // Тихо пропускаем
+            }
+          }
+          if (nextId && sceneIndex[nextId]) {
+            showScene(nextId);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Показ сцены (с поддержкой плавного затухания)
+        // ---------------------------------------------------------------------
+        function applySceneContent(scene) {
+          state.currentSceneId = scene.id;
+          saveSceneId(scene.id);
+
+          const isGameOver = Boolean(scene.isEnd);
+          state.mode = isGameOver ? "gameover" : "playing";
+          body.dataset.state = state.mode;
+          body.dataset.scene = scene.id;
+
+          hudChapter.textContent = scene.chapterTitle;
+
+          renderBackground(scene.bg);
+          renderCharacter(scene.character, scene.name);
+          state.minigameLocked = false;
+          renderEffect(scene.effect || null);
+          playSceneAudio(scene.audio || null);
+
+          // Плашка имени говорящего
+          speakerNameEl.className = "";
+          if (scene.name) {
+            speakerNameEl.textContent = scene.name;
+            const lower = scene.name.toLowerCase();
+            if (lower.includes("ваня")) {
+              speakerNameEl.classList.add("speaker-vanya");
+            } else if (lower.includes("ксюша")) {
+              speakerNameEl.classList.add("speaker-ksyusha");
+            } else {
+              speakerNameEl.classList.add("speaker-system");
+            }
+          } else {
+            speakerNameEl.classList.add("is-hidden");
+            speakerNameEl.textContent = "";
+          }
+
+          startTypewriter(scene.text, scene.name);
+          preloadNextScenes(scene);
+        }
+
+        function showScene(sceneId) {
+          const scene = sceneIndex[sceneId];
+          if (!scene) return;
+
+          stopTypewriter();
+
+          if (scene.fade) {
+            preloadScene(scene);
+            state.isTransitioning = true;
+            fadeCurtain.classList.add("is-active");
+            setTimeout(function () {
+              applySceneContent(scene);
+              setTimeout(function () {
+                fadeCurtain.classList.remove("is-active");
+                state.isTransitioning = false;
+              }, 80);
+            }, 430);
+          } else {
+            applySceneContent(scene);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Вход в игру, переход по клику и перезапуск
+        // ---------------------------------------------------------------------
+        function enterGame(sceneId) {
+          titleScreen.classList.add("is-hidden");
+          hudBar.classList.remove("is-hidden");
+          gameStage.classList.remove("is-hidden");
+          state.mode = "playing";
+          body.dataset.state = "playing";
+          if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
+          }
+          if (STORY.titleAudio && currentSceneAudioSrc === STORY.titleAudio) {
+            stopSceneAudio();
+          }
+          playBlip(440, 0.07, 0.025, "square");
+          showScene(sceneId || STORY.startScene);
+        }
+
+        function restartGameNow() {
+          closeRestartModal();
+          clearSave();
+          state.currentBgPath = undefined;
+          state.currentCharacterPath = undefined;
+          enterGame(STORY.startScene);
+        }
+
+        function openRestartModal() {
+          const scene = sceneIndex[state.currentSceneId];
+          if (scene && scene.isEnd) {
+            restartGameNow();
+            return;
+          }
+          restartModal.classList.remove("is-hidden");
+          btnConfirmRestart.focus();
+        }
+
+        function closeRestartModal() {
+          restartModal.classList.add("is-hidden");
+        }
+
+        function handleDialogueAdvance() {
+          if (state.mode === "title" || state.isTransitioning) return;
+          if (!restartModal.classList.contains("is-hidden")) return;
+
+          if (state.isTyping) {
+            finishTypingImmediately();
+            return;
+          }
+
+          const scene = sceneIndex[state.currentSceneId];
+          if (!scene) return;
+          if (Array.isArray(scene.choices) && scene.choices.length > 0) {
+            return;
+          }
+          if (scene.next && sceneIndex[scene.next]) {
+            playBlip(460, 0.04, 0.02, "square");
+            showScene(scene.next);
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // Привязка обработчиков
+        // ---------------------------------------------------------------------
+        dialogueBox.addEventListener("click", handleDialogueAdvance);
+
+        btnStartPrimary.addEventListener("click", function () {
+          const saved = loadSavedSceneId();
+          enterGame(saved || STORY.startScene);
+        });
+
+        btnStartNew.addEventListener("click", function () {
+          clearSave();
+          enterGame(STORY.startScene);
+        });
+
+        btnRestart.addEventListener("click", function () {
+          btnRestart.blur();
+          openRestartModal();
+        });
+
+        btnConfirmRestart.addEventListener("click", restartGameNow);
+        btnCancelRestart.addEventListener("click", closeRestartModal);
+
+        restartModal.addEventListener("click", function (e) {
+          if (e.target === restartModal) {
+            closeRestartModal();
+          }
+        });
+
+        btnSound.addEventListener("click", function () {
+          state.soundEnabled = !state.soundEnabled;
+          btnSound.setAttribute("aria-pressed", String(state.soundEnabled));
+          btnSound.style.opacity = state.soundEnabled ? "1" : "0.55";
+          soundWave1.style.display = state.soundEnabled ? "block" : "none";
+          soundWave2.style.display = state.soundEnabled ? "block" : "none";
+          if (state.soundEnabled) {
+            playBlip(520, 0.05, 0.02, "square");
+            const activeScene = sceneIndex[state.currentSceneId];
+            if (activeScene && activeScene.audio) {
+              playSceneAudio(activeScene.audio);
+            }
+          } else if (sceneAudio) {
+            try {
+              sceneAudio.pause();
+            } catch {
+              // Игнорируем ошибки паузы аудио
+            }
+          }
+          btnSound.blur();
+        });
+
+        // Горячие клавиши: Space / Enter — далее, 1-9 — выбор, Escape — закрыть окно
+        window.addEventListener("keydown", function (e) {
+          if (!restartModal.classList.contains("is-hidden")) {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              closeRestartModal();
+            }
+            return;
+          }
+
+          if (state.mode === "title") {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              const saved = loadSavedSceneId();
+              enterGame(saved || STORY.startScene);
+            }
+            return;
+          }
+
+          if (e.key === " " || e.key === "Enter") {
+            if (document.activeElement && document.activeElement.classList.contains("choice-btn")) {
+              return;
+            }
+            e.preventDefault();
+            handleDialogueAdvance();
+            return;
+          }
+
+          if (!state.isTyping && !choicesContainer.classList.contains("is-hidden")) {
+            const num = Number(e.key);
+            if (num >= 1 && num <= 9) {
+              const targetBtn = choicesContainer.querySelector(
+                '[data-choice-index="' + num + '"]'
+              );
+              if (targetBtn) {
+                e.preventDefault();
+                targetBtn.click();
+              }
+            }
+          }
+        });
+
+        // Фолбэк для фоновой картинки титульного экрана, если файл удалят
+        titleBackdropImg.onerror = function () {
+          titleBackdropImg.style.display = "none";
+        };
+
+        // ---------------------------------------------------------------------
+        // Инициализация (проверка сохранения и ?autostart=1)
+        // ---------------------------------------------------------------------
+        function init() {
+          try {
+            const savedChoice = window.localStorage.getItem(STORAGE_KEY + "_last_choice");
+            if (savedChoice && sceneIndex[savedChoice]) {
+              state.lastChoiceSceneId = savedChoice;
+            }
+          } catch {
+            // Тихо пропускаем
+          }
+          const savedId = loadSavedSceneId();
+          if (savedId && savedId !== STORY.startScene) {
+            btnStartPrimary.textContent = "► Продолжить";
+            btnStartNew.style.display = "inline-flex";
+            btnStartNew.classList.remove("is-hidden");
+          }
+
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("autostart") === "1") {
+            enterGame(savedId || STORY.startScene);
+          } else {
+            if (STORY.titleAudio) {
+              playSceneAudio(STORY.titleAudio);
+            }
+            const firstScene = sceneIndex[savedId || STORY.startScene];
+            if (firstScene) {
+              preloadTimer = setTimeout(function () {
+                preloadTimer = null;
+                preloadScene(firstScene);
+              }, 150);
+            }
+          }
+        }
+
+        init();
+      })();
+    </script>
+  </body>
+</html>
