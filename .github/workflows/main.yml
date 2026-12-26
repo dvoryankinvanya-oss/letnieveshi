@@ -28,7 +28,13 @@ jobs:
         run: bun install
 
       - name: Build
-        run: bunx vite build --base=/letnieveshi/
+        run: |
+          bunx vite build --base=/letnieveshi/
+          if [ -d ./src/assets ]; then
+            mkdir -p ./dist/src
+            cp -r ./src/assets ./dist/src/
+          fi
+          find ./dist -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) -exec sed -i 's|/src/assets/|/letnieveshi/src/assets/|g' {} +
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
