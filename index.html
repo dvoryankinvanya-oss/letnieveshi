@@ -229,6 +229,10 @@
         transition: opacity 0.42s ease;
       }
 
+      #audio-gate:disabled {
+        cursor: wait;
+      }
+
       #audio-gate.is-fading {
         opacity: 0;
         pointer-events: none;
@@ -242,6 +246,11 @@
         width: 44px;
         height: 44px;
         filter: drop-shadow(0 4px 0 #000);
+        transition: opacity 0.25s ease;
+      }
+
+      #audio-gate:disabled .audio-gate-icon {
+        opacity: 0.45;
       }
 
       .audio-gate-prompt {
@@ -253,10 +262,9 @@
         animation: gatePulse 1.6s steps(2, end) infinite;
       }
 
-      .audio-gate-sub {
-        font-size: clamp(13px, 1.8vw, 15px);
-        color: var(--text-dim);
-        letter-spacing: 0.03em;
+      #audio-gate:disabled .audio-gate-prompt {
+        color: var(--text-muted);
+        animation: none;
       }
 
       @keyframes gatePulse {
@@ -1147,7 +1155,7 @@
       <div class="stage-scanlines" aria-hidden="true"></div>
 
       <!-- Чёрный экран первого клика для запуска звука -->
-      <button type="button" id="audio-gate" aria-label="Нажмите в любом месте, чтобы включить звук и открыть меню">
+      <button type="button" id="audio-gate" disabled aria-label="Подождите 3 секунды">
         <svg class="audio-gate-icon pixel-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
           <rect x="2" y="6" width="3" height="4" fill="#ffca63" />
           <rect x="5" y="4" width="2" height="8" fill="#ffca63" />
@@ -1155,8 +1163,7 @@
           <rect x="11" y="5" width="1" height="6" fill="#fff2cc" />
           <rect x="13" y="3" width="1" height="10" fill="#fff2cc" />
         </svg>
-        <span class="audio-gate-prompt">► Нажми в любом месте, чтобы начать</span>
-        <span class="audio-gate-sub">Включает музыку и открывает главное меню</span>
+        <span id="audio-gate-prompt" class="audio-gate-prompt">Подожди 3 сек...</span>
       </button>
 
       <!-- Титульный экран -->
@@ -3486,9 +3493,43 @@
           btnSound.blur();
         });
 
+        const audioGatePrompt = document.getElementById("audio-gate-prompt");
+        let audioGateReady = false;
         let audioGateDismissed = false;
+        let audioGateTimer = null;
+
+        function startAudioGateCountdown() {
+          if (!audioGate) return;
+          let secondsLeft = 3;
+          audioGateReady = false;
+          audioGate.disabled = true;
+          if (audioGatePrompt) {
+            audioGatePrompt.textContent = "Подожди " + secondsLeft + " сек...";
+          }
+          if (audioGateTimer) {
+            clearInterval(audioGateTimer);
+          }
+          audioGateTimer = setInterval(function () {
+            secondsLeft -= 1;
+            if (secondsLeft > 0) {
+              if (audioGatePrompt) {
+                audioGatePrompt.textContent = "Подожди " + secondsLeft + " сек...";
+              }
+            } else {
+              clearInterval(audioGateTimer);
+              audioGateTimer = null;
+              audioGateReady = true;
+              audioGate.disabled = false;
+              audioGate.setAttribute("aria-label", "Нажми в любом месте, чтобы начать");
+              if (audioGatePrompt) {
+                audioGatePrompt.textContent = "► Нажми в любом месте, чтобы начать";
+              }
+            }
+          }, 1000);
+        }
+
         function dismissAudioGate() {
-          if (audioGateDismissed || !audioGate) return;
+          if (!audioGateReady || audioGateDismissed || !audioGate) return;
           audioGateDismissed = true;
           hasUserGesture = true;
           ensureAudio();
@@ -3591,6 +3632,7 @@
             if (STORY.titleAudio) {
               preloadAudio(STORY.titleAudio);
             }
+            startAudioGateCountdown();
             const firstScene = sceneIndex[savedId || STORY.startScene];
             if (firstScene) {
               preloadTimer = setTimeout(function () {
