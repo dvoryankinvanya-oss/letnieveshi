@@ -34,7 +34,11 @@ jobs:
             mkdir -p ./dist/src
             cp -r ./src/assets ./dist/src/
           fi
-          find ./dist -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) -exec sed -i 's|/src/assets/|/letnieveshi/src/assets/|g' {} +
+          find ./dist -type f \( -name "*.js" -o -name "*.css" -o -name "*.html" \) -exec sed -i -E \
+            -e 's|(["'\''`(])/src/assets/|\1/letnieveshi/src/assets/|g' \
+            -e 's|(["'\''`(])/public/assets/|\1/letnieveshi/assets/|g' \
+            -e 's|(["'\''`(])public/assets/|\1/letnieveshi/assets/|g' \
+            -e 's|(["'\''`(])/assets/|\1/letnieveshi/assets/|g' {} +
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
